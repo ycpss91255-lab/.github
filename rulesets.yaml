@@ -136,10 +136,15 @@ repos:
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
+  omniverse_web_viewer:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 240
 
 # 尚未具備前置條件，待各 repo 的 issue 完成後再移到 repos。
 pending:
-  omniverse_web_viewer: "main.yaml 無 merge_group；repo 只開 squash/rebase（merge_method 需 SQUASH）"
   toml-bridge: "只有 release workflow，沒有 PR CI"
   isaac_physics_test: "沒有 workflow"
   system_repo_template: "沒有 workflow"
