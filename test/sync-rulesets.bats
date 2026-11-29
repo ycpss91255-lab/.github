@@ -225,3 +225,22 @@ with open(sys.argv[1], encoding="utf-8") as f:
 assert config["repos"]["seggpt"]["check_response_timeout_minutes"] == 180
 PY
 }
+
+@test "omniverse_web_viewer 由 merge queue 管理，必要 check 為 gate" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repo = config["repos"]["omniverse_web_viewer"]
+assert repo["merge_method"] == "MERGE"
+assert repo["required_checks"] == ["gate"]
+assert repo["allowed_merge_methods"] == ["merge"]
+assert repo["review_thread_resolution"] is True
+# gate 要等 GPU runner 上的 Tier B，與 isaac 相同。
+assert repo["check_response_timeout_minutes"] == 240
+assert "omniverse_web_viewer" not in config["pending"]
+assert "omniverse_web_viewer" not in config["unsupported"]
+PY
+}
