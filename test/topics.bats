@@ -62,8 +62,14 @@ with open(sys.argv[1], encoding="utf-8") as f:
 expected = {
     # seggpt 由 application 改為 algorithm（算法層，D24）。
     "seggpt": ["algorithm", "docker", "vision", "segmentation", "ml", "python"],
-    "vision_manager": ["algorithm", "vision", "segmentation"],
-    "vision_modules": ["algorithm", "vision", "preprocessing"],
+    # 改名（vision_system#1 D6、D19）：vision_manager → vision_segmentation，
+    # vision_modules → vision_preprocess。
+    "vision_segmentation": ["algorithm", "vision", "segmentation"],
+    "vision_preprocess": ["algorithm", "vision", "preprocessing"],
+    # 通用排程器不屬於 vision（D2），語言為 Rust（D31）。
+    "pipeline_scheduler": ["tool", "scheduling", "rust"],
+    # 對外的 ROS 2 訊息與文件（D23）。
+    "vision_interfaces": ["algorithm", "vision", "ros2", "interfaces"],
     "vision_depth": ["algorithm", "vision", "depth"],
     "vision_postprocess": ["algorithm", "vision", "postprocessing"],
     "vision_system": ["system", "vision"],
@@ -75,5 +81,21 @@ expected = {
 }
 for repo, topics in expected.items():
     assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
+# 改名前的舊名稱不應留在清單中。
+for old in ["vision_manager", "vision_modules"]:
+    assert old not in config["repos"], old
+PY
+}
+
+@test "vision 系統各 repo 用到的 topic 都在允許清單中" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+allowed = {t for group in config["allowed"].values() for t in group}
+for topic in ["scheduling", "rust", "interfaces"]:
+    assert topic in allowed, topic
 PY
 }

@@ -73,6 +73,9 @@ allowed:
     postprocessing:  "Post-processing after model inference"
     visualization:   "Rendering data for humans to inspect"
     pose:            "Object pose (position / orientation)"
+    scheduling:      "Data-flow scheduling across modules / containers"
+    rust:            "Primarily Rust codebase"
+    interfaces:      "Message / service definitions (API contract)"
 
   # Tier 4 — generic / status.
   generic:
@@ -120,14 +123,16 @@ repos:
   # --- algorithm (vision system) ---
   seggpt:
     [algorithm, docker, vision, segmentation, ml, python]
-  vision_manager:
+  vision_segmentation:
     [algorithm, vision, segmentation]
-  vision_modules:
+  vision_preprocess:
     [algorithm, vision, preprocessing]
   vision_depth:
     [algorithm, vision, depth]
   vision_postprocess:
     [algorithm, vision, postprocessing]
+  vision_interfaces:
+    [algorithm, vision, ros2, interfaces]
 
   # --- system ---
   vision_system:
@@ -138,6 +143,8 @@ repos:
     [tool, docker, template, bash]
   multi_run:
     [tool, docker, bash, multi-container]
+  pipeline_scheduler:
+    [tool, scheduling, rust]
   visualizer:
     [tool, visualization]
 
