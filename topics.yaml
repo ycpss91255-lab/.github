@@ -24,6 +24,8 @@ allowed:
     agent:       "AI tool development containers (Claude / Gemini / Codex)"
     tool:        "Shared tooling — template, multi-container launchers"
     meta:        "Org-internal repos (monorepo, .github profile)"
+    algorithm:   "Algorithm-layer processing modules (domain pools, model backends)"
+    system:      "System repo: pins sub-repo image versions, compose + just entry"
 
   # Tier 2 — ROS family + distro. Apply where relevant.
   ros_family:
@@ -65,6 +67,12 @@ allowed:
     template:        "Template / scaffold repository"
     bash:            "Primarily Bash codebase"
     multi-container: "Orchestrates / launches multiple containers"
+    vision:          "Member of the vision system (vision_system#1)"
+    depth:           "Depth image / 3D geometry processing"
+    preprocessing:   "Image preprocessing before model inference"
+    postprocessing:  "Post-processing after model inference"
+    visualization:   "Rendering data for humans to inspect"
+    pose:            "Object pose (position / orientation)"
 
   # Tier 4 — generic / status.
   generic:
@@ -104,14 +112,34 @@ repos:
     [application, docker, ros1, noetic, camera, realsense, intel]
   realsense_humble:
     [application, docker, ros2, humble, camera, realsense, intel]
+  object_pose:
+    [application, pose]
+  pose_compare:
+    [application, pose]
+
+  # --- algorithm (vision system) ---
   seggpt:
-    [application, docker, python, ml, segmentation]
+    [algorithm, docker, vision, segmentation, ml, python]
+  vision_manager:
+    [algorithm, vision, segmentation]
+  vision_modules:
+    [algorithm, vision, preprocessing]
+  vision_depth:
+    [algorithm, vision, depth]
+  vision_postprocess:
+    [algorithm, vision, postprocessing]
+
+  # --- system ---
+  vision_system:
+    [system, vision]
 
   # --- tool ---
   template:
     [tool, docker, template, bash]
   multi_run:
     [tool, docker, bash, multi-container]
+  visualizer:
+    [tool, visualization]
 
   # --- application (transferred from ycpss91255-research) ---
   solidworks_urdf_exporter:

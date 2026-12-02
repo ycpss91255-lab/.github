@@ -35,3 +35,5 @@ jobs:
         run: bash script/sync-rulesets.sh --validate
       - name: Offline ruleset tests
         run: bats test/sync-rulesets.bats
+      - name: Offline topic tests
+        run: bats test/topics.bats

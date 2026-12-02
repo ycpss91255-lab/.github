@@ -1,0 +1,79 @@
+#!/usr/bin/env bats
+#
+# topics.yaml 的 manifest 測試（離線，不呼叫 GitHub）。
+# 結構檢查（topic 是否都在 allowed 內）由 `sync-topics.sh --validate` 負責；
+# 這裡確認內容符合已定案的決策。
+
+setup() {
+  root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+}
+
+@test "每個未封存的 repo 恰好有一個第一層分類，已封存的沒有" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+categories = set(config["allowed"]["category"])
+for repo, topics in config["repos"].items():
+    count = len(categories & set(topics))
+    if "archived" in topics:
+        assert count == 0, f"{repo}: archived repo carries a category"
+    else:
+        assert count == 1, f"{repo}: {count} categories in {topics}"
+PY
+}
+
+@test "第一層分類有 algorithm 與 system（vision_system#1 D24、D27）" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+category = config["allowed"]["category"]
+assert "algorithm" in category
+assert "system" in category
+PY
+}
+
+@test "領域 topic 有 vision 系統用到的六個（vision_system#1 D27）" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+domain = config["allowed"]["domain"]
+for topic in ["vision", "depth", "preprocessing", "postprocessing",
+              "visualization", "pose"]:
+    assert topic in domain, topic
+PY
+}
+
+@test "vision 系統各 repo 的 topic 符合架構決策（vision_system#1 D27）" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+expected = {
+    # seggpt 由 application 改為 algorithm（算法層，D24）。
+    "seggpt": ["algorithm", "docker", "vision", "segmentation", "ml", "python"],
+    "vision_manager": ["algorithm", "vision", "segmentation"],
+    "vision_modules": ["algorithm", "vision", "preprocessing"],
+    "vision_depth": ["algorithm", "vision", "depth"],
+    "vision_postprocess": ["algorithm", "vision", "postprocessing"],
+    "vision_system": ["system", "vision"],
+    # 可視化是通用元件，不加 vision（D22）。
+    "visualizer": ["tool", "visualization"],
+    # 物件座標與座標比對屬於應用層（D24、D26）。
+    "object_pose": ["application", "pose"],
+    "pose_compare": ["application", "pose"],
+}
+for repo, topics in expected.items():
+    assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
+PY
+}
