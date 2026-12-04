@@ -78,6 +78,8 @@ expected = {
     # 物件座標與座標比對屬於應用層（D24、D26）。
     "object_pose": ["application", "pose"],
     "pose_compare": ["application", "pose"],
+    # 2D mask 比對，屬於應用層（vision_system#1 D41）。
+    "mask_compare": ["application", "vision", "segmentation"],
 }
 for repo, topics in expected.items():
     assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
