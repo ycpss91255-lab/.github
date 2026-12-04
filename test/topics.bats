@@ -80,13 +80,13 @@ expected = {
     "pose_compare": ["application", "pose"],
     # 2D mask 比對，屬於應用層（vision_system#1 D41）。
     "mask_compare": ["application", "vision", "segmentation"],
-    # Rust＋ROS 2 模組範本（vision_system#1 D45、D48、D49）。
-    "rust_ros2_template": ["tool", "template", "rust", "ros2", "humble"],
+    # Rust ROS 2 node 的 base，由 rust_ros2_template 改名（vision_system#1 D50）。
+    "ros_node_rs": ["tool", "template", "rust", "ros2", "humble"],
 }
 for repo, topics in expected.items():
     assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
 # 改名前的舊名稱不應留在清單中。
-for old in ["vision_manager", "vision_modules"]:
+for old in ["vision_manager", "vision_modules", "rust_ros2_template"]:
     assert old not in config["repos"], old
 PY
 }
