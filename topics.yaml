@@ -119,6 +119,8 @@ repos:
     [application, pose]
   pose_compare:
     [application, pose]
+  mask_compare:
+    [application, vision, segmentation]
 
   # --- algorithm (vision system) ---
   seggpt:
