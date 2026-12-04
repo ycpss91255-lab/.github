@@ -126,7 +126,7 @@ repos:
   seggpt:
     [algorithm, docker, vision, segmentation, ml, python]
   seggpt-rs:
-    [algorithm, docker, vision, segmentation, ml, rust]
+    [algorithm, docker, vision, segmentation, ml, rust, arm64, jetson]
   vision_segmentation:
     [algorithm, vision, segmentation]
   vision_preprocess:
