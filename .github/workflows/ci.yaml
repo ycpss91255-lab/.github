@@ -24,7 +24,7 @@ jobs:
         run: |
           python3 -m pip install --user pyyaml
           sudo apt-get update
-          sudo apt-get install -y bats
+          sudo apt-get install -y bats jq
       - name: ShellCheck
         run: shellcheck script/sync-labels.sh script/sync-topics.sh script/sync-rulesets.sh script/audit-languages.sh
       - name: Validate labels.yaml
@@ -39,3 +39,5 @@ jobs:
         run: bats test/topics.bats
       - name: Offline language audit tests
         run: bats test/audit-languages.bats test/linguist-policy.bats
+      - name: Check CI dependencies
+        run: bats test/ci-dependencies.bats
