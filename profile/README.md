@@ -28,6 +28,28 @@ Use GitHub topic filters to browse repos by category:
 [`application`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:application) ·
 [`tool`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:tool)
 
+### GitHub language statistics
+
+In the repository root `.gitattributes`, mark the base subtree at its subtree prefix (`.base/` or `docker/.base/`) and imported source code, including copies of upstream repositories, `third_party/`, and vendored dependencies, with `linguist-vendored`. Mark imported documentation with `linguist-documentation` and generated files with `linguist-generated` where applicable. These attributes exclude matching files from language statistics. GitHub also hides generated files by default in diffs.
+
+Use the example that matches the repository’s subtree prefix and adjust the other paths to match the repository. A trailing `/**` matches files at every depth under a directory.
+
+```gitattributes
+/.base/** linguist-vendored
+/docker/.base/** linguist-vendored
+/upstream/** linguist-vendored
+/third_party/** linguist-vendored
+/vendor/** linguist-vendored
+/docs/imported/** linguist-documentation
+/generated/** linguist-generated
+```
+
+Run `script/audit-languages.sh --dry-run` from this organization repository to inspect the language breakdown and compare it with `topics.yaml`. The audit reports the detected base paths (`.base/` or `docker/.base/`) for repositories when Shell and Go together account for more than half of the reported bytes. Check those paths when reviewing the results because the GitHub API reports totals per language.
+
+Place repository-specific rules below `# managed by template: line endings end (do not remove)`. Add the base subtree line there manually until the base change merges. After it merges, base’s `init` and `upgrade` generate the line in the managed block. [base #2523](https://github.com/ycpss91255-lab/base/issues/2523)
+
+[GitHub Linguist overrides](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md)
+
 ---
 
 ## Repository Index

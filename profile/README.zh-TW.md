@@ -28,6 +28,28 @@ ROS 機器人開發、AI Agent 工具與應用部署的 Docker 容器化環境�
 [`application`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:application) ·
 [`tool`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:tool)
 
+### GitHub 語言統計
+
+在 repo 根目錄的 `.gitattributes` 中，以 `linguist-vendored` 標記 base subtree（依 subtree prefix 位於 `.base/` 或 `docker/.base/`）及所有外部匯入的原始碼，包括上游 repo 副本、`third_party/` 和 vendored 依賴。匯入的文件可用 `linguist-documentation`，自動產生的檔案可用 `linguist-generated`。這些屬性會將符合的檔案排除於語言統計之外。GitHub 預設也會在 diff 中隱藏自動產生的檔案。
+
+請依各 repo 的 subtree prefix 選用其中一條 base 規則，並依實際路徑調整其他規則。路徑結尾的 `/**` 會遞迴比對該目錄下各層的檔案。
+
+```gitattributes
+/.base/** linguist-vendored
+/docker/.base/** linguist-vendored
+/upstream/** linguist-vendored
+/third_party/** linguist-vendored
+/vendor/** linguist-vendored
+/docs/imported/** linguist-documentation
+/generated/** linguist-generated
+```
+
+在本組織 repo 執行 `script/audit-languages.sh --dry-run`，即可查看語言分布並與 `topics.yaml` 比對。存在 `.base/` 或 `docker/.base/` 且 Shell 與 Go 合計位元組過半時，稽核會標記為疑似受 base 影響，並列出偵測到的路徑。GitHub API 只提供各語言的總量，請在複查時確認實際路徑。
+
+Repo 自己的規則放在 `# managed by template: line endings end (do not remove)` 結束標記之後。base 變更合併前，請在該標記之後手動加入 base subtree 的規則。合併後，base 的 `init` 與 `upgrade` 會在 managed 區塊內產生該規則。 [base #2523](https://github.com/ycpss91255-lab/base/issues/2523)
+
+[GitHub Linguist 覆寫規則](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md)
+
 ---
 
 ## 倉庫索引

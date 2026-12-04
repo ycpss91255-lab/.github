@@ -28,6 +28,28 @@ GitHub トピックフィルタでカテゴリ別に閲覧：
 [`application`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:application) ·
 [`tool`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:tool)
 
+### GitHub の言語統計
+
+リポジトリのルートにある `.gitattributes` で、base のサブツリー（サブツリーのプレフィックスに応じて `.base/` または `docker/.base/`）と、上流リポジトリのコピーや `third_party/`、同梱した依存パッケージなど、外部から取り込んだソースコードに `linguist-vendored` を設定します。取り込んだドキュメントには `linguist-documentation`、自動生成ファイルには `linguist-generated` を使用できます。該当ファイルは言語統計から除外されます。GitHub は自動生成ファイルを差分ビューでもデフォルトで非表示にします。
+
+base のルールはサブツリーのプレフィックスに応じていずれかを選び、その他のルールも実際のパスに合わせてください。末尾の `/**` はディレクトリ内のファイルに再帰的に一致します。
+
+```gitattributes
+/.base/** linguist-vendored
+/docker/.base/** linguist-vendored
+/upstream/** linguist-vendored
+/third_party/** linguist-vendored
+/vendor/** linguist-vendored
+/docs/imported/** linguist-documentation
+/generated/** linguist-generated
+```
+
+この組織リポジトリで `script/audit-languages.sh --dry-run` を実行すると、言語の内訳と `topics.yaml` との比較結果を確認できます。`.base/` または `docker/.base/` があり、Shell と Go の合計バイト数が過半数を占める場合は、base の影響を受けている可能性と検出したパスを表示します。GitHub API は言語ごとの合計値を返すため、確認時には実際のパスを調べてください。
+
+リポジトリ固有のルールは終了マーカー `# managed by template: line endings end (do not remove)` の後に記述します。base の変更がマージされるまでは、base のサブツリールールもこのマーカーの後に手動で追加します。マージ後は base の `init` と `upgrade` が管理ブロック内にルールを生成します。 [base #2523](https://github.com/ycpss91255-lab/base/issues/2523)
+
+[GitHub Linguist の上書きルール](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md)
+
 ---
 
 ## リポジトリ一覧

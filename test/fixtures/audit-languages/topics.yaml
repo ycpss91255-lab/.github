@@ -1,0 +1,12 @@
+allowed:
+  domain:
+    bash: Shell
+    python: Python
+    rust: Rust
+repos:
+  clean: [rust]
+  inflated: [rust]
+  shell-app: [bash]
+  empty: [rust]
+  nested: [rust]
+  wrong: [rust]
