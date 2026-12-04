@@ -149,7 +149,7 @@ repos:
     [tool, docker, bash, multi-container]
   pipeline_scheduler:
     [tool, scheduling, rust]
-  rust_ros2_template:
+  ros_node_rs:
     [tool, template, rust, ros2, humble]
   visualizer:
     [tool, visualization]
