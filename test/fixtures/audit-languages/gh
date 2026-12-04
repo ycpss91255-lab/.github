@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# 只接受明列的唯讀呼叫。
+set -eu
+printf '%s\n' "$*" >> "$GH_LOG"
+case "$*" in
+  'api --paginate orgs/ycpss91255-lab/repos?per_page=100')
+    jq -ec --arg endpoint "$3" '.[$endpoint][]' "$GH_FIXTURE"
+    exit ;;
+  'api repos/ycpss91255-lab/'*'/languages'|'api repos/ycpss91255-lab/'*'/contents')
+    [[ $# == 2 ]]
+    endpoint="$2" ;;
+  *) exit 97 ;;
+esac
+if [[ "$endpoint" == "${FAIL_ENDPOINT:-}" ]]; then
+  echo 'fixture: GitHub API failure' >&2
+  exit 1
+fi
+jq -ec --arg endpoint "$endpoint" '.[$endpoint]' "$GH_FIXTURE"

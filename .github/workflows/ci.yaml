@@ -26,7 +26,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bats
       - name: ShellCheck
-        run: shellcheck script/sync-labels.sh script/sync-topics.sh script/sync-rulesets.sh
+        run: shellcheck script/sync-labels.sh script/sync-topics.sh script/sync-rulesets.sh script/audit-languages.sh
       - name: Validate labels.yaml
         run: script/sync-labels.sh --validate
       - name: Validate topics.yaml
@@ -37,3 +37,5 @@ jobs:
         run: bats test/sync-rulesets.bats
       - name: Offline topic tests
         run: bats test/topics.bats
+      - name: Offline language audit tests
+        run: bats test/audit-languages.bats test/linguist-policy.bats
