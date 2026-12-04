@@ -80,6 +80,8 @@ expected = {
     "pose_compare": ["application", "pose"],
     # 2D mask 比對，屬於應用層（vision_system#1 D41）。
     "mask_compare": ["application", "vision", "segmentation"],
+    # Rust＋ROS 2 模組範本（vision_system#1 D45、D48、D49）。
+    "rust_ros2_template": ["tool", "template", "rust", "ros2", "humble"],
 }
 for repo, topics in expected.items():
     assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
