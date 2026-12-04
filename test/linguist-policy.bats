@@ -12,3 +12,21 @@
     grep -F 'script/audit-languages.sh --dry-run' "$doc"
   done
 }
+
+@test "四語規範同時列出兩種 base subtree prefix" {
+  for locale in "" .zh-TW .zh-CN .ja; do
+    doc="$BATS_TEST_DIRNAME/../profile/README${locale}.md"
+    run grep -Fx '/docker/.base/** linguist-vendored' "$doc"
+    [[ "$output" == '/docker/.base/** linguist-vendored' ]]
+    grep -F '`.base/`' "$doc" | grep -F '`docker/.base/`'
+  done
+}
+
+@test "四語規範指明 managed 結束標記及 base 自動產生規則的時機" {
+  for locale in "" .zh-TW .zh-CN .ja; do
+    doc="$BATS_TEST_DIRNAME/../profile/README${locale}.md"
+    run grep -F '# managed by template: line endings end (do not remove)' "$doc"
+    [[ "$output" == *'https://github.com/ycpss91255-lab/base/issues/2523'* ]]
+    [[ "$output" == *'`init`'* && "$output" == *'`upgrade`'* ]]
+  done
+}
