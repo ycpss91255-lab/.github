@@ -28,6 +28,25 @@ Use GitHub topic filters to browse repos by category:
 [`application`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:application) ·
 [`tool`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:tool)
 
+### GitHub language statistics
+
+In the repository root `.gitattributes`, mark the base subtree (`.base/`) and imported source code, including copies of upstream repositories, `third_party/`, and vendored dependencies, with `linguist-vendored`. Mark imported documentation with `linguist-documentation` and generated files with `linguist-generated` where applicable. These attributes exclude matching files from language statistics. GitHub also hides generated files by default in diffs.
+
+Use the repository’s actual paths. A trailing `/**` matches files at every depth under a directory.
+
+```gitattributes
+/.base/** linguist-vendored
+/upstream/** linguist-vendored
+/third_party/** linguist-vendored
+/vendor/** linguist-vendored
+/docs/imported/** linguist-documentation
+/generated/** linguist-generated
+```
+
+Run `script/audit-languages.sh --dry-run` from this organization repository to inspect the language breakdown and compare it with `topics.yaml`. The audit flags repositories with a root `.base/` directory when Shell and Go together account for more than half of the reported bytes. Check those paths when reviewing the results because the GitHub API reports totals per language.
+
+[GitHub Linguist overrides](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md)
+
 ---
 
 ## Repository Index

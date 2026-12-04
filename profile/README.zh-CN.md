@@ -28,6 +28,25 @@ ROS 机器人开发、AI Agent 工具与应用部署的 Docker 容器化环境�
 [`application`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:application) ·
 [`tool`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:tool)
 
+### GitHub 语言统计
+
+在仓库根目录的 `.gitattributes` 中，用 `linguist-vendored` 标记 base subtree（`.base/`）及所有外部导入的源代码，包括上游仓库副本、`third_party/` 和 vendored 依赖。导入的文档可用 `linguist-documentation`，自动生成的文件可用 `linguist-generated`。这些属性会从语言统计中排除匹配的文件。GitHub 默认也会在 diff 中隐藏自动生成的文件。
+
+请按各仓库的实际路径调整。路径末尾的 `/**` 会递归匹配该目录下各层的文件。
+
+```gitattributes
+/.base/** linguist-vendored
+/upstream/** linguist-vendored
+/third_party/** linguist-vendored
+/vendor/** linguist-vendored
+/docs/imported/** linguist-documentation
+/generated/** linguist-generated
+```
+
+在本组织仓库运行 `script/audit-languages.sh --dry-run`，即可查看语言分布并与 `topics.yaml` 比对。根目录有 `.base/` 且 Shell 和 Go 合计字节数过半时，审核会标记为可能受 base 影响。GitHub API 只提供各语言的总量，请在复查时确认实际路径。
+
+[GitHub Linguist 覆盖规则](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md)
+
 ---
 
 ## 仓库索引
