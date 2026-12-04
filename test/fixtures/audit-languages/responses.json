@@ -1,7 +1,7 @@
 {
   "orgs/ycpss91255-lab/repos?per_page=100": [
     [{"name":"clean"},{"name":"inflated"},{"name":"shell-app"}],
-    [{"name":"empty"},{"name":"outside"},{"name":"wrong"}]
+    [{"name":"empty"},{"name":"nested"},{"name":"outside"},{"name":"wrong"}]
   ],
   "repos/ycpss91255-lab/clean/languages": {"Shell":10,"Rust":90},
   "repos/ycpss91255-lab/inflated/languages": {"Go":45,"Shell":40,"Rust":15},
@@ -9,6 +9,9 @@
   "repos/ycpss91255-lab/shell-app/languages": {"Shell":100},
   "repos/ycpss91255-lab/shell-app/contents": [{"name":"app.sh","type":"file"}],
   "repos/ycpss91255-lab/empty/languages": {},
+  "repos/ycpss91255-lab/nested/languages": {"Shell":70,"Go":20,"Rust":10},
+  "repos/ycpss91255-lab/nested/contents": [{"name":"docker","type":"dir"}],
+  "repos/ycpss91255-lab/nested/contents/docker": [{"name":".base","type":"dir"}],
   "repos/ycpss91255-lab/outside/languages": {"Python":100},
   "repos/ycpss91255-lab/wrong/languages": {"Python":85,"Rust":15}
 }

@@ -88,11 +88,20 @@ def read_languages(endpoint):
     return {language: size for language, size in languages.items() if size}
 
 
-def has_base(endpoint):
-    entries = json.loads(gh_api(f"{endpoint}/contents"))
+def read_directories(endpoint):
+    entries = json.loads(gh_api(endpoint))
     if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
-        raise ValueError("根目錄回應須為檔案清單")
-    return any(entry.get("name") == ".base" and entry.get("type") == "dir" for entry in entries)
+        raise ValueError("目錄回應須為檔案清單")
+    return {entry.get("name") for entry in entries if entry.get("type") == "dir"}
+
+
+def base_paths(endpoint):
+    contents = f"{endpoint}/contents"
+    directories = read_directories(contents)
+    paths = [".base/"] if ".base" in directories else []
+    if "docker" in directories and ".base" in read_directories(f"{contents}/docker"):
+        paths.append("docker/.base/")
+    return paths
 
 
 def audit(org, manifest):
@@ -131,12 +140,13 @@ def audit(org, manifest):
                     else:
                         mismatches += 1
                         findings.append("主要語言不符")
-                # 語言 API 只有整個 repo 的合計。確認 .base/ 存在後才加上疑似標記。
+                # 語言 API 只有整個 repo 的合計。確認 base 路徑後才加上疑似標記。
                 if 2 * (languages.get("Shell", 0) + languages.get("Go", 0)) > total:
                     try:
-                        if has_base(endpoint):
+                        paths = base_paths(endpoint)
+                        if paths:
                             suspected += 1
-                            findings.append("疑似受 base 影響")
+                            findings.append(f"疑似受 base 影響 ({', '.join(paths)})")
                     except (subprocess.CalledProcessError, ValueError) as error:
                         print(f"{repo}: 無法讀取 contents ({error})", file=sys.stderr)
                         failures += 1

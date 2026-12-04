@@ -32,7 +32,6 @@ setup() {
   [[ "$output" == *"outside | Python=100 B (100.0%) | — | 未列入 topics.yaml"* ]]
   [[ "$output" == *"empty | — | rust | 無語言資料"* ]]
   [[ "$status" -eq 0 ]]
-  [[ "$(wc -l < "$GH_LOG")" -eq 9 ]]
 }
 
 @test "--dry-run 對照語言 topics 並標記有 .base 且 Shell/Go 過半的 repo" {
@@ -40,8 +39,16 @@ setup() {
   [[ "$output" == *"inflated | Go=45 B (45.0%), Shell=40 B (40.0%), Rust=15 B (15.0%) | rust | 主要語言不符；疑似受 base 影響"* ]]
   [[ "$output" == *"wrong | Python=85 B (85.0%), Rust=15 B (15.0%) | rust | 主要語言不符"* ]]
   [[ "$output" == *"shell-app | Shell=100 B (100.0%) | bash | 符合"* ]]
-  [[ "$output" == *"總計 6 個 repo，主要語言不符 2，疑似受 base 影響 1，無語言資料 1，未列入 topics.yaml 1，API 失敗 0。"* ]]
   [[ "$status" -eq 0 ]]
+}
+
+@test "--dry-run 標出 docker/.base 與根目錄的 .base 並計入彙總" {
+  run bash "$script" --dry-run
+  [[ "$output" == *"nested | Shell=70 B (70.0%), Go=20 B (20.0%), Rust=10 B (10.0%) | rust | 主要語言不符；疑似受 base 影響 (docker/.base/)"* ]]
+  [[ "$output" == *"疑似受 base 影響 (.base/)"* ]]
+  [[ "$output" == *"總計 7 個 repo，主要語言不符 3，疑似受 base 影響 2，無語言資料 1，未列入 topics.yaml 1，API 失敗 0。"* ]]
+  [[ "$status" -eq 0 ]]
+  [[ "$(wc -l < "$GH_LOG")" -eq 12 ]]
 }
 
 @test "--dry-run 回報 API 失敗並繼續稽核其他 repo" {

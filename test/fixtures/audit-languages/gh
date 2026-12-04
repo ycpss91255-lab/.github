@@ -6,7 +6,7 @@ case "$*" in
   'api --paginate orgs/ycpss91255-lab/repos?per_page=100')
     jq -ec --arg endpoint "$3" '.[$endpoint][]' "$GH_FIXTURE"
     exit ;;
-  'api repos/ycpss91255-lab/'*'/languages'|'api repos/ycpss91255-lab/'*'/contents')
+  'api repos/ycpss91255-lab/'*'/languages'|'api repos/ycpss91255-lab/'*'/contents'|'api repos/ycpss91255-lab/'*'/contents/docker')
     [[ $# == 2 ]]
     endpoint="$2" ;;
   *) exit 97 ;;
