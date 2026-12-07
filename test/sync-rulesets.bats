@@ -244,3 +244,25 @@ assert "omniverse_web_viewer" not in config["pending"]
 assert "omniverse_web_viewer" not in config["unsupported"]
 PY
 }
+
+@test "Gazebo 與 MuJoCo 的四個 repo 由 merge queue 管理，必要 check 為 ci-rollup" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+names = {"gazebo", "gazebo_web_viewer", "mujoco", "mujoco_web_viewer"}
+missing = names - config["repos"].keys()
+assert not missing, f"repos 缺少：{', '.join(sorted(missing))}"
+for name in sorted(names):
+    repo = config["repos"][name]
+    assert repo["merge_method"] == "MERGE", name
+    assert repo["required_checks"] == ["ci-rollup"], name
+    assert repo["allowed_merge_methods"] == ["merge"], name
+    assert repo["review_thread_resolution"] is True, name
+    assert "check_response_timeout_minutes" not in repo, name
+    assert name not in config["pending"], name
+    assert name not in config["unsupported"], name
+PY
+}
