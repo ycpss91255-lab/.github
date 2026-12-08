@@ -168,6 +168,11 @@ repos:
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
+  mujoco_ros_io:
+    merge_method: MERGE
+    required_checks: [ci-rollup]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
   mujoco_web_viewer:
     merge_method: MERGE
     required_checks: [ci-rollup]
