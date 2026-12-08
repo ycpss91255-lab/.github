@@ -158,12 +158,22 @@ repos:
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
+  gazebo_physics_test:
+    merge_method: MERGE
+    required_checks: [ci-rollup]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
   mujoco:
     merge_method: MERGE
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   mujoco_web_viewer:
+    merge_method: MERGE
+    required_checks: [ci-rollup]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+  mujoco_physics_test:
     merge_method: MERGE
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
