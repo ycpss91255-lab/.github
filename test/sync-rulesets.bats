@@ -289,25 +289,6 @@ for name in sorted(names):
 PY
 }
 
-@test "尚未有 gate 的 vision repo 列在 pending 並寫明原因" {
-  python3 - "$root/rulesets.yaml" <<'PY'
-import sys
-import yaml
-
-with open(sys.argv[1], encoding="utf-8") as f:
-    config = yaml.safe_load(f)
-names = {"visualizer"}
-pending = config["pending"]
-missing = names - pending.keys()
-assert not missing, f"pending 缺少：{', '.join(sorted(missing))}"
-for name in sorted(names):
-    reason = pending[name]
-    assert isinstance(reason, str) and reason.strip(), f"{name} 的原因必須是非空字串"
-    assert name not in config["repos"], name
-    assert name not in config["unsupported"], name
-PY
-}
-
 @test "已有 gate 的 vision repo 由 merge queue 管理，必要 check 為 gate" {
   python3 - "$root/rulesets.yaml" <<'PY'
 import sys
@@ -326,9 +307,13 @@ names = {
     "object_pose",
     "pose_compare",
     "vision_system",
+    "visualizer",
 }
+assert len(names) == 11, len(names)
 missing = names - config["repos"].keys()
 assert not missing, f"repos 缺少：{', '.join(sorted(missing))}"
+in_pending = names & config["pending"].keys()
+assert not in_pending, f"pending 不應包含：{', '.join(sorted(in_pending))}"
 for name in sorted(names):
     repo = config["repos"][name]
     assert repo["merge_method"] == "MERGE", name
