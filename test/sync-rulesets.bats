@@ -296,7 +296,7 @@ import yaml
 
 with open(sys.argv[1], encoding="utf-8") as f:
     config = yaml.safe_load(f)
-names = {"mask_compare", "visualizer"}
+names = {"visualizer"}
 pending = config["pending"]
 missing = names - pending.keys()
 assert not missing, f"pending 缺少：{', '.join(sorted(missing))}"
@@ -322,6 +322,7 @@ names = {
     "vision_preprocess",
     "vision_segmentation",
     "vision_depth",
+    "mask_compare",
     "object_pose",
     "pose_compare",
     "vision_system",
