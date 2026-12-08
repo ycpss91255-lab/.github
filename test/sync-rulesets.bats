@@ -288,3 +288,47 @@ for name in sorted(names):
     assert name not in config["unsupported"], name
 PY
 }
+
+@test "vision 系統的 11 個 repo 列在 pending 並寫明原因" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+names = {
+    "ros_node-rs",
+    "vision_interfaces",
+    "pipeline_scheduler",
+    "vision_preprocess",
+    "vision_segmentation",
+    "vision_depth",
+    "mask_compare",
+    "object_pose",
+    "pose_compare",
+    "visualizer",
+    "vision_system",
+}
+pending = config["pending"]
+missing = names - pending.keys()
+assert not missing, f"pending 缺少：{', '.join(sorted(missing))}"
+for name in sorted(names):
+    reason = pending[name]
+    assert isinstance(reason, str) and reason.strip(), f"{name} 的原因必須是非空字串"
+    assert name not in config["repos"], name
+    assert name not in config["unsupported"], name
+PY
+}
+
+@test "sam_manager 已改名為 vision_segmentation，不再出現在名單" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+for section in ("repos", "pending", "unsupported"):
+    names = {name.casefold() for name in config[section]}
+    assert "sam_manager" not in names, f"sam_manager 仍在 {section}"
+PY
+}
