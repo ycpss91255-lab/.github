@@ -178,6 +178,67 @@ repos:
     required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
+  # vision 系統（vision_system#1）：各 repo 的 CI gate 監聽 merge_group；timeout 沿用既有 live ruleset 的 180 分鐘。
+  ros_node-rs:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  vision_interfaces:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  pipeline_scheduler:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  vision_preprocess:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  vision_segmentation:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  vision_depth:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  object_pose:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  pose_compare:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  mask_compare:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  vision_system:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
 
 # 尚未具備前置條件，待各 repo 的 issue 完成後再移到 repos。
 pending:
@@ -194,21 +255,12 @@ pending:
   config_manager: "ci.yaml 已有 merge_group；required check 名稱待確認後移到 repos（repo 只開 merge commit）"
   github_runner: "ci.yaml / selfhosted-smoke.yaml 無 merge_group"
   vendor_kit: "commit-lint / docs / pr-rules / test workflow 無 merge_group"
-  # vision 系統（vision_system#1）。repo 設定已是只開 merge commit；ros_node-rs 等 10 個
-  # repo 已有手動建立的「main merge queue」ruleset（沒有必要 check，check timeout 180 分鐘）。
-  # 各 repo 有監聽 merge_group 的 CI gate 後移到 repos：required_checks [gate]，
-  # check_response_timeout_minutes 180（避免 --apply 改回 template 的 60）。
-  ros_node-rs: "沒有 workflow；CI gate 待 ros_node-rs#1 建立"
-  vision_interfaces: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  pipeline_scheduler: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  vision_preprocess: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  vision_depth: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  mask_compare: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  object_pose: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  pose_compare: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
+  # vision 系統（vision_system#1）：visualizer 已有手動建立的「main merge queue」ruleset
+  # （沒有必要 check，check timeout 180 分鐘）。有監聽 merge_group 的 CI gate 後移到
+  # repos：required_checks [gate]，check_response_timeout_minutes 180（同上方 vision repo 設定）。
   visualizer: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  vision_system: "沒有 workflow；CI gate 待 ros_node-rs 範本（ros_node-rs#1）"
-  vision_segmentation: "main.yaml（job build）無 merge_group；目前是「main PR」ruleset 加舊式保護，必要 check 為 build（.github#77、vision_segmentation#20）"
+  vision_postprocess: "沒有 workflow；第一版不在 vision 系統範圍（vision_system#1）"
+  solidworks_urdf_exporter2: "ci.yml 已有 merge_group，但沒有單一的必要 check（ruff／pytest／build-check 分開），待 .github#77 定名"
 
 # 不適用（原因寫明）。archived repo 由腳本自動略過，不需列入。
 unsupported:
