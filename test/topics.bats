@@ -81,7 +81,7 @@ expected = {
     # 2D mask 比對，屬於應用層（vision_system#1 D41）。
     "mask_compare": ["application", "vision", "segmentation"],
     # Rust ROS 2 node 的 base，由 rust_ros2_template 改名（vision_system#1 D50）。
-    "ros_node_rs": ["tool", "template", "rust", "ros2", "humble"],
+    "ros_node-rs": ["tool", "template", "rust", "ros2", "humble"],
 }
 for repo, topics in expected.items():
     assert config["repos"].get(repo) == topics, (repo, config["repos"].get(repo))
@@ -101,5 +101,53 @@ with open(sys.argv[1], encoding="utf-8") as f:
 allowed = {t for group in config["allowed"].values() for t in group}
 for topic in ["scheduling", "rust", "interfaces"]:
     assert topic in allowed, topic
+PY
+}
+
+@test "改名的 repo 用目前的名稱" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+expected = {
+    "ros_node-rs": ["tool", "template", "rust", "ros2", "humble"],
+    "realsense_ros1":
+        ["application", "docker", "ros1", "noetic", "camera", "realsense", "intel"],
+    "realsense_ros2":
+        ["application", "docker", "ros2", "humble", "camera", "realsense", "intel"],
+}
+for repo, topics in expected.items():
+    assert repos.get(repo) == topics, (repo, repos.get(repo))
+for old in ["ros_node_rs", "realsense_noetic", "realsense_humble"]:
+    assert old not in repos, old
+PY
+}
+
+@test "已刪除的 repo 不在名單" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+for gone in ["ros_noetic", "ros_kinetic", "ros2_humble",
+             "osrf_ros_noetic", "osrf_ros_kinetic", "osrf_ros2_humble"]:
+    assert gone not in repos, gone
+PY
+}
+
+@test "base 列入名單" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert repos.get("base") == ["tool", "docker", "template", "bash"], repos.get("base")
 PY
 }
