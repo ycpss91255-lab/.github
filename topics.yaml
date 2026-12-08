@@ -111,9 +111,9 @@ repos:
     [application, docker, ros1, noetic, lidar, sick]
   sick_humble:
     [application, docker, ros2, humble, lidar, sick]
-  realsense_noetic:
+  realsense_ros1:
     [application, docker, ros1, noetic, camera, realsense, intel]
-  realsense_humble:
+  realsense_ros2:
     [application, docker, ros2, humble, camera, realsense, intel]
   object_pose:
     [application, pose]
@@ -143,13 +143,15 @@ repos:
     [system, vision]
 
   # --- tool ---
+  base:
+    [tool, docker, template, bash]
   template:
     [tool, docker, template, bash]
   multi_run:
     [tool, docker, bash, multi-container]
   pipeline_scheduler:
     [tool, scheduling, rust]
-  ros_node_rs:
+  ros_node-rs:
     [tool, template, rust, ros2, humble]
   visualizer:
     [tool, visualization]
@@ -181,12 +183,6 @@ repos:
     [meta]
 
   # --- archived (no category, status only) ---
-  ros_noetic:       [docker, ros1, noetic, archived]
-  ros_kinetic:      [docker, ros1, kinetic, archived]
-  ros2_humble:      [docker, ros2, humble, archived]
-  osrf_ros_noetic:  [docker, ros1, noetic, archived]
-  osrf_ros_kinetic: [docker, ros1, kinetic, archived]
-  osrf_ros2_humble: [docker, ros2, humble, archived]
   github_runner_archived: [bash, archived]
   ai_agent:         [docker, claude, gemini, codex, archived]
   claude_code:      [docker, claude, archived]
