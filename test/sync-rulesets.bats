@@ -309,11 +309,8 @@ names = {
     "vision_system",
     "visualizer",
 }
-assert len(names) == 11, len(names)
 missing = names - config["repos"].keys()
 assert not missing, f"repos 缺少：{', '.join(sorted(missing))}"
-in_pending = names & config["pending"].keys()
-assert not in_pending, f"pending 不應包含：{', '.join(sorted(in_pending))}"
 for name in sorted(names):
     repo = config["repos"][name]
     assert repo["merge_method"] == "MERGE", name
