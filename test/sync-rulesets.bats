@@ -267,6 +267,19 @@ for name in sorted(names):
 PY
 }
 
+@test "mujoco_ros_io 沿用 mujoco 的 merge queue 設定" {
+  python3 - "$root/rulesets.yaml" <<'PYTEST'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert "mujoco_ros_io" in repos, "repos 缺少：mujoco_ros_io"
+assert repos["mujoco_ros_io"] == repos["mujoco"]
+PYTEST
+}
+
 @test "Gazebo 與 MuJoCo 的物理測試 repo 由 merge queue 管理，必要 check 為 ci-rollup" {
   python3 - "$root/rulesets.yaml" <<'PY'
 import sys
