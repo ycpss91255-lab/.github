@@ -276,4 +276,5 @@ unsupported:
   arch_drawio: "private repo；Free 方案不支援 ruleset / merge queue"
   ci_cluster: "private repo；Free 方案不支援 ruleset / merge queue"
   test_level_demo: "private repo；Free 方案不支援 ruleset / merge queue"
+  z_compensation: "private repo；Free 方案不支援 ruleset / merge queue"
   software_factory: "空 repo，沒有預設分支"
