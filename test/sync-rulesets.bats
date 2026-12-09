@@ -366,21 +366,15 @@ for section in ("repos", "pending", "unsupported"):
 PY
 }
 
-@test "Free 方案的 private repo z_compensation 列在 unsupported" {
+@test "z_compensation 列在 unsupported，原因與 sim_asset 相同" {
   python3 - "$root/rulesets.yaml" <<'PY'
 import sys
 import yaml
 
 with open(sys.argv[1], encoding="utf-8") as f:
     config = yaml.safe_load(f)
-name = "z_compensation"
 unsupported = config["unsupported"]
-assert name in unsupported, f"unsupported 缺少：{name}"
-reason = unsupported[name]
-assert isinstance(reason, str) and reason.strip(), f"{name} 的原因必須是非空字串"
-assert "private" in reason, reason
-assert "Free" in reason, reason
-assert name not in config["repos"], name
-assert name not in config["pending"], name
+assert "z_compensation" in unsupported, "unsupported 缺少：z_compensation"
+assert unsupported["z_compensation"] == unsupported["sim_asset"], unsupported["z_compensation"]
 PY
 }
