@@ -366,7 +366,7 @@ for section in ("repos", "pending", "unsupported"):
 PY
 }
 
-@test "geometry_compensation 列在 unsupported，原因與 sim_asset 相同，舊名 z_compensation 不在名單" {
+@test "geometry_compensation 列在 unsupported，原因與 sim_asset 相同" {
   python3 - "$root/rulesets.yaml" <<'PY'
 import sys
 import yaml
@@ -376,6 +376,16 @@ with open(sys.argv[1], encoding="utf-8") as f:
 unsupported = config["unsupported"]
 assert "geometry_compensation" in unsupported, "unsupported 缺少：geometry_compensation"
 assert unsupported["geometry_compensation"] == unsupported["sim_asset"], unsupported["geometry_compensation"]
+PY
+}
+
+@test "z_compensation 已改名為 geometry_compensation，不再出現在名單" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
 for section in ("repos", "pending", "unsupported"):
     names = {name.casefold() for name in config[section]}
     assert "z_compensation" not in names, f"z_compensation 仍在 {section}"
