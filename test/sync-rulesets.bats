@@ -7,6 +7,9 @@ setup() {
   export GH_CALLS="$BATS_TEST_TMPDIR/calls"
   export GH_PAYLOAD="$BATS_TEST_TMPDIR/payload.json"
   export GH_RULESETS="$BATS_TEST_TMPDIR/live.json"
+  export GH_LIVE="$BATS_TEST_TMPDIR/live-ruleset.json"
+  export GH_REQUIRED_CHECKS="$BATS_TEST_TMPDIR/required-checks"
+  export GH_CONTENTS_CALLS="$BATS_TEST_TMPDIR/contents-calls"
   endpoint="repos/ycpss91255-lab/isaac_lab/rulesets"
   echo '[{"id":42,"name":"release tags"}]' > "$GH_RULESETS"
   mkdir "$BATS_TEST_TMPDIR/bin"
@@ -21,6 +24,26 @@ if [[ "$1 $2" == "repo list" ]]; then
 fi
 [[ "$1" == api ]] || { echo "Unexpected gh call: $*" >> "$GH_CALLS"; exit 1; }
 shift
+if [[ "$*" == *"repos/ycpss91255-lab/isaac_lab/contents/.github/required-checks"* ]]; then
+  echo "$*" >> "$GH_CONTENTS_CALLS"
+  if [[ ! -f "$GH_REQUIRED_CHECKS" ]]; then
+    echo '{"message":"Not Found","documentation_url":"https://docs.github.com/rest","status":"404"}'
+    echo "gh: Not Found (HTTP 404)" >&2
+    exit 1
+  fi
+  if [[ "$*" == *"application/vnd.github.raw"* ]]; then
+    cat "$GH_REQUIRED_CHECKS"
+    exit 0
+  fi
+  json="$(python3 -c 'import base64, json, sys
+print(json.dumps({"type": "file", "encoding": "base64", "content": base64.b64encode(open(sys.argv[1], "rb").read()).decode()}))' "$GH_REQUIRED_CHECKS")"
+  jq_expr=""
+  while [[ $# -gt 0 ]]; do
+    if [[ "$1" == --jq || "$1" == -q ]]; then jq_expr="$2"; shift 2; else shift; fi
+  done
+  if [[ -n "$jq_expr" ]]; then jq -r "$jq_expr" <<<"$json"; else echo "$json"; fi
+  exit 0
+fi
 method=GET
 if [[ "$1" == -X ]]; then
   method="$2"
@@ -40,7 +63,11 @@ for r in json.load(open(sys.argv[1])):
       cat "$GH_RULESETS"
     fi ;;
   "GET $endpoint/28220935")
-    echo '{"id":28220935,"name":"main merge queue","enforcement":"disabled","rules":[]}' ;;
+    if [[ -f "$GH_LIVE" ]]; then
+      cat "$GH_LIVE"
+    else
+      echo '{"id":28220935,"name":"main merge queue","enforcement":"disabled","rules":[]}'
+    fi ;;
   "PUT $endpoint/28220935"|"POST $endpoint")
     [[ "$*" == "--input -" ]]
     cat > "$GH_PAYLOAD" ;;
@@ -75,6 +102,27 @@ YAML
   if [[ $# -gt 0 ]]; then
     printf '    check_response_timeout_minutes: %s\n' "$1" >> "$SYNC_RULESETS_YAML"
   fi
+}
+
+set_required_checks() {
+  python3 - "$SYNC_RULESETS_YAML" "$@" <<'PY'
+import sys
+import yaml
+
+path, *checks = sys.argv[1:]
+with open(path, encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+config["repos"]["isaac_lab"]["required_checks"] = checks
+with open(path, "w", encoding="utf-8") as f:
+    yaml.safe_dump(config, f)
+PY
+}
+
+sync_live_ruleset() {
+  bash "$script" --apply --repo isaac_lab >/dev/null
+  cp "$GH_PAYLOAD" "$GH_LIVE"
+  echo '[{"id":28220935,"name":"main merge queue"}]' > "$GH_RULESETS"
+  : > "$GH_CALLS"
 }
 
 assert_timeout() {
@@ -390,4 +438,36 @@ for section in ("repos", "pending", "unsupported"):
     names = {name.casefold() for name in config[section]}
     assert "z_compensation" not in names, f"z_compensation 仍在 {section}"
 PY
+}
+
+@test "dry-run：main 的 .github/required-checks 與 required_checks 一致（不計順序）時不報錯" {
+  write_fixture
+  set_required_checks gate lint
+  sync_live_ruleset
+  printf 'lint\ngate\n' > "$GH_REQUIRED_CHECKS"
+  run bash "$script" --dry-run
+  [ "$status" -eq 0 ]
+  grep -q 'ref=main' "$GH_CONTENTS_CALLS"
+}
+
+@test "dry-run：main 的 .github/required-checks 與 required_checks 不一致時印出差異並以非 0 結束" {
+  write_fixture
+  sync_live_ruleset
+  printf 'gate\nlint\n' > "$GH_REQUIRED_CHECKS"
+  run bash "$script" --dry-run
+  [ "$status" -ne 0 ]
+  grep -q 'ref=main' "$GH_CONTENTS_CALLS"
+  [[ "$output" =~ isaac_lab\ +OK ]]
+  diff_lines="$(grep -v -E '^ +isaac_lab +OK$' <<<"$output")"
+  [[ "$diff_lines" == *"isaac_lab"* ]]
+  [[ "$diff_lines" == *"gate"* ]]
+  [[ "$diff_lines" == *"lint"* ]]
+}
+
+@test "dry-run：main 沒有 .github/required-checks（404）時跳過檢查" {
+  write_fixture
+  sync_live_ruleset
+  run bash "$script" --dry-run
+  [ "$status" -eq 0 ]
+  grep -q 'ref=main' "$GH_CONTENTS_CALLS"
 }
