@@ -26,6 +26,10 @@ fi
 shift
 if [[ "$*" == *"repos/ycpss91255-lab/isaac_lab/contents/.github/required-checks"* ]]; then
   echo "$*" >> "$GH_CONTENTS_CALLS"
+  if [[ -n "${GH_CONTENTS_ERROR:-}" ]]; then
+    echo "$GH_CONTENTS_ERROR" >&2
+    exit 1
+  fi
   if [[ ! -f "$GH_REQUIRED_CHECKS" ]]; then
     echo '{"message":"Not Found","documentation_url":"https://docs.github.com/rest","status":"404"}'
     echo "gh: Not Found (HTTP 404)" >&2
@@ -470,4 +474,14 @@ PY
   run bash "$script" --dry-run
   [ "$status" -eq 0 ]
   grep -q 'ref=main' "$GH_CONTENTS_CALLS"
+}
+
+@test "dry-run：讀 .github/required-checks 時 gh api 回 404 以外的錯誤，印出錯誤並以 1 結束" {
+  write_fixture
+  sync_live_ruleset
+  printf 'gate\n' > "$GH_REQUIRED_CHECKS"
+  export GH_CONTENTS_ERROR="gh: Resource not accessible by integration (HTTP 403)"
+  run bash "$script" --dry-run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Resource not accessible by integration (HTTP 403)"* ]]
 }
