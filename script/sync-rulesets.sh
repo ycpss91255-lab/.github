@@ -8,8 +8,9 @@
 #
 # Modes:
 #   --validate  Check yaml structure only (no GitHub calls).
-#   --dry-run   Print per-repo status (OK / CREATE / UPDATE); exit 1 on drift.
-#               Read-only.
+#   --dry-run   Print per-repo status (OK / CREATE / UPDATE) and compare each
+#               repo's .github/required-checks on main with required_checks
+#               (skipped when the file is absent); exit 1 on drift. Read-only.
 #   --apply     Create / update the ruleset through the REST API. Needs admin
 #               permission on each repo. NEVER deletes a ruleset.
 #
@@ -33,7 +34,8 @@ usage() {
 Usage: $(basename "$0") [--validate | --dry-run | --apply] [--repo <name>]
 
   --validate  Check rulesets.yaml structure only (no GitHub calls).
-  --dry-run   Compare live rulesets with the yaml; exit 1 on drift or roster drift.
+  --dry-run   Compare live rulesets and main's .github/required-checks with the yaml;
+              exit 1 on drift or roster drift.
   --apply     Create / update rulesets (never deletes). Needs repo admin.
   --repo <n>  Restrict --dry-run / --apply to one repo (basename).
 EOF
@@ -41,6 +43,7 @@ EOF
 
 # py <mode> [args...]: helper around the yaml.
 #   repos           -> one managed repo name per line
+#   checks <repo>   -> required_checks of the repo, one per line
 #   payload <repo>  -> ruleset JSON for the repo (API body)
 #   normalize <json> -> comparable form of a live ruleset JSON (argument, since stdin carries the script)
 #   expected <repo> -> comparable form of the yaml-built ruleset
