@@ -245,8 +245,8 @@ required_checks_drift() {
       "repos/${ORG}/${repo}/contents/.github/required-checks?ref=main" 2>"${err}")"; then
       if grep -q 'HTTP 404' "${err}"; then continue; fi
       cat "${err}" >&2
-      rm -f "${err}"
-      return 2
+      result=1
+      break
     fi
     have="$(grep -v '^[[:space:]]*$' <<<"${raw}" | sort | paste -sd ' ' -)"
     want="$(py checks "${repo}" | sort | paste -sd ' ' -)"
