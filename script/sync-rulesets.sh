@@ -8,8 +8,9 @@
 #
 # Modes:
 #   --validate  Check yaml structure only (no GitHub calls).
-#   --dry-run   Print per-repo status (OK / CREATE / UPDATE); exit 1 on drift.
-#               Read-only.
+#   --dry-run   Print per-repo status (OK / CREATE / UPDATE) and compare each
+#               repo's .github/required-checks on main with required_checks
+#               (skipped when the file is absent); exit 1 on drift. Read-only.
 #   --apply     Create / update the ruleset through the REST API. Needs admin
 #               permission on each repo. NEVER deletes a ruleset.
 #
@@ -33,7 +34,8 @@ usage() {
 Usage: $(basename "$0") [--validate | --dry-run | --apply] [--repo <name>]
 
   --validate  Check rulesets.yaml structure only (no GitHub calls).
-  --dry-run   Compare live rulesets with the yaml; exit 1 on drift or roster drift.
+  --dry-run   Compare live rulesets and main's .github/required-checks with the yaml;
+              exit 1 on drift or roster drift.
   --apply     Create / update rulesets (never deletes). Needs repo admin.
   --repo <n>  Restrict --dry-run / --apply to one repo (basename).
 EOF
@@ -41,6 +43,7 @@ EOF
 
 # py <mode> [args...]: helper around the yaml.
 #   repos           -> one managed repo name per line
+#   checks <repo>   -> required_checks of the repo, one per line
 #   payload <repo>  -> ruleset JSON for the repo (API body)
 #   normalize <json> -> comparable form of a live ruleset JSON (argument, since stdin carries the script)
 #   expected <repo> -> comparable form of the yaml-built ruleset
@@ -135,6 +138,8 @@ def normalize(rs):
 
 if mode == "repos":
     print("\n".join(doc["repos"]))
+elif mode == "checks":
+    print("\n".join(doc["repos"][rest[0]]["required_checks"]))
 elif mode == "name":
     print(tpl["name"])
 elif mode == "payload":
@@ -234,6 +239,29 @@ compute_status() {
   done < <(py repos)
 }
 
+required_checks_drift() {
+  local filter="${1:-}" repo raw err have want result=0
+  err="$(mktemp)"
+  while IFS= read -r repo; do
+    if [[ -n "${filter}" && "${repo}" != "${filter}" ]]; then continue; fi
+    if ! raw="$(gh api -H "Accept: application/vnd.github.raw" \
+      "repos/${ORG}/${repo}/contents/.github/required-checks?ref=main" 2>"${err}")"; then
+      if grep -q 'HTTP 404' "${err}"; then continue; fi
+      cat "${err}" >&2
+      result=1
+      break
+    fi
+    have="$(grep -v '^[[:space:]]*$' <<<"${raw}" | sort | paste -sd ' ' -)"
+    want="$(py checks "${repo}" | sort | paste -sd ' ' -)"
+    if [[ "${have}" != "${want}" ]]; then
+      echo "  ${repo}: .github/required-checks on main (${have}) != required_checks (${want})"
+      result=1
+    fi
+  done < <(py repos)
+  rm -f "${err}"
+  return "${result}"
+}
+
 apply_status() {
   local lines="$1" repo action id
   while IFS=$'\t' read -r repo action id; do
@@ -285,7 +313,9 @@ main() {
   case "${mode}" in
     dry-run)
       awk -F'\t' '{ printf "  %-24s %s\n", $1, $2 }' <<<"${status}"
-      if [[ "${roster_ok}" -ne 0 || -n "${drift}" ]]; then exit 1; fi
+      local checks_ok=0
+      required_checks_drift "${filter}" || checks_ok=1
+      if [[ "${roster_ok}" -ne 0 || "${checks_ok}" -ne 0 || -n "${drift}" ]]; then exit 1; fi
       ;;
     apply)
       if [[ "${roster_ok}" -ne 0 ]]; then
