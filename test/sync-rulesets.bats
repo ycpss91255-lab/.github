@@ -371,6 +371,7 @@ names = {
     "mask_compare",
     "object_pose",
     "pose_compare",
+    "seggpt_ros",
     "vision_system",
     "visualizer",
 }
@@ -441,27 +442,6 @@ with open(sys.argv[1], encoding="utf-8") as f:
 for section in ("repos", "pending", "unsupported"):
     names = {name.casefold() for name in config[section]}
     assert "z_compensation" not in names, f"z_compensation 仍在 {section}"
-PY
-}
-
-@test "seggpt_ros 由 merge queue 管理，設定與 pose_compare 相同" {
-  python3 - "$root/rulesets.yaml" <<'PY'
-import sys
-import yaml
-
-with open(sys.argv[1], encoding="utf-8") as f:
-    config = yaml.safe_load(f)
-repos = config["repos"]
-assert "seggpt_ros" in repos, "repos 缺少：seggpt_ros"
-repo = repos["seggpt_ros"]
-assert repo == repos["pose_compare"], repo
-assert repo["merge_method"] == "MERGE", repo
-assert repo["required_checks"] == ["gate"], repo
-assert repo["allowed_merge_methods"] == ["merge"], repo
-assert repo["review_thread_resolution"] is True, repo
-assert repo["check_response_timeout_minutes"] == 180, repo
-assert "seggpt_ros" not in config["pending"], "seggpt_ros 仍在 pending"
-assert "seggpt_ros" not in config["unsupported"], "seggpt_ros 仍在 unsupported"
 PY
 }
 
