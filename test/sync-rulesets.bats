@@ -444,6 +444,42 @@ for section in ("repos", "pending", "unsupported"):
 PY
 }
 
+@test "seggpt_ros 由 merge queue 管理，設定與 pose_compare 相同" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert "seggpt_ros" in repos, "repos 缺少：seggpt_ros"
+repo = repos["seggpt_ros"]
+assert repo == repos["pose_compare"], repo
+assert repo["merge_method"] == "MERGE", repo
+assert repo["required_checks"] == ["gate"], repo
+assert repo["allowed_merge_methods"] == ["merge"], repo
+assert repo["review_thread_resolution"] is True, repo
+assert repo["check_response_timeout_minutes"] == 180, repo
+assert "seggpt_ros" not in config["pending"], "seggpt_ros 仍在 pending"
+assert "seggpt_ros" not in config["unsupported"], "seggpt_ros 仍在 unsupported"
+PY
+}
+
+@test "geometry_compensation_ros 列在 unsupported，原因與 geometry_compensation 相同" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+unsupported = config["unsupported"]
+assert "geometry_compensation_ros" in unsupported, "unsupported 缺少：geometry_compensation_ros"
+assert unsupported["geometry_compensation_ros"] == unsupported["geometry_compensation"], unsupported["geometry_compensation_ros"]
+assert "geometry_compensation_ros" not in config["repos"], "geometry_compensation_ros 仍在 repos"
+assert "geometry_compensation_ros" not in config["pending"], "geometry_compensation_ros 仍在 pending"
+PY
+}
+
 @test "dry-run：main 的 .github/required-checks 與 required_checks 一致（不計順序）時不報錯" {
   write_fixture
   set_required_checks gate lint
