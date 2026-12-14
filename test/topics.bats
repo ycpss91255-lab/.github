@@ -151,3 +151,20 @@ repos = config["repos"]
 assert repos.get("base") == ["tool", "docker", "template", "bash"], repos.get("base")
 PY
 }
+
+@test "seggpt_ros 與 geometry_compensation_ros 的 topic 屬於應用層 vision" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+expected = {
+    "seggpt_ros": ["application", "vision", "segmentation"],
+    "geometry_compensation_ros": ["application", "vision", "depth"],
+}
+for repo, topics in expected.items():
+    assert repos.get(repo) == topics, (repo, repos.get(repo))
+PY
+}
