@@ -232,6 +232,18 @@ repos:
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
+  geometry_compensation:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
+  geometry_compensation_ros:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
   mask_compare:
     merge_method: MERGE
     required_checks: [gate]
@@ -282,6 +294,4 @@ unsupported:
   arch_drawio: "private repo；Free 方案不支援 ruleset / merge queue"
   ci_cluster: "private repo；Free 方案不支援 ruleset / merge queue"
   test_level_demo: "private repo；Free 方案不支援 ruleset / merge queue"
-  geometry_compensation: "private repo；Free 方案不支援 ruleset / merge queue"
-  geometry_compensation_ros: "private repo；Free 方案不支援 ruleset / merge queue"
   software_factory: "空 repo，沒有預設分支"
