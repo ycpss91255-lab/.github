@@ -121,6 +121,10 @@ repos:
     [application, pose]
   mask_compare:
     [application, vision, segmentation]
+  seggpt_ros:
+    [application, vision, segmentation]
+  geometry_compensation_ros:
+    [application, vision, depth]
 
   # --- algorithm (vision system) ---
   seggpt:
