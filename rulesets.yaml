@@ -238,6 +238,12 @@ repos:
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
+  seggpt_ros:
+    merge_method: MERGE
+    required_checks: [gate]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
+    check_response_timeout_minutes: 180
   vision_system:
     merge_method: MERGE
     required_checks: [gate]
@@ -277,4 +283,5 @@ unsupported:
   ci_cluster: "private repo；Free 方案不支援 ruleset / merge queue"
   test_level_demo: "private repo；Free 方案不支援 ruleset / merge queue"
   geometry_compensation: "private repo；Free 方案不支援 ruleset / merge queue"
+  geometry_compensation_ros: "private repo；Free 方案不支援 ruleset / merge queue"
   software_factory: "空 repo，沒有預設分支"
