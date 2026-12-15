@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# sync-rulesets.sh - sync the per-repo "main merge queue" ruleset to rulesets.yaml.
+# sync-rulesets.sh - sync branch and release tag rulesets from rulesets.yaml.
 #
 # Why repo-level: org rulesets need GitHub Team; this org is on Free, so
-# `orgs/<org>/rulesets` returns 403. The same ruleset is created on each repo
+# `orgs/<org>/rulesets` returns 403. Rulesets are managed on each repo
 # listed under `repos:` in rulesets.yaml instead.
 #
 # Modes:
 #   --validate  Check yaml structure only (no GitHub calls).
-#   --dry-run   Print per-repo status (OK / CREATE / UPDATE) and compare each
+#   --dry-run   Print per-ruleset status (OK / CREATE / UPDATE) and compare each
 #               repo's .github/required-checks on main with required_checks
 #               (skipped when the file is absent); exit 1 on drift. Read-only.
-#   --apply     Create / update the ruleset through the REST API. Needs admin
+#   --apply     Create / update rulesets through the REST API. Needs admin
 #               permission on each repo. NEVER deletes a ruleset.
 #
-# Only the ruleset named template.name is touched; other rulesets (for
-# example "Require CI for release tags") are left alone. Repos under
-# `pending` / `unsupported` are not touched.
+# Each repo uses template.name for its branch and, when tag_required_checks
+# is set, tag_template.name for release tags. Other rulesets and repos under
+# pending or unsupported are left alone.
 #
 # Requires: gh CLI authenticated, python3 (+ PyYAML).
 
@@ -33,6 +33,8 @@ usage() {
   cat >&2 <<EOF
 Usage: $(basename "$0") [--validate | --dry-run | --apply] [--repo <name>]
 
+Manage the main merge queue and, for repos with tag_required_checks, v* release tags.
+
   --validate  Check rulesets.yaml structure only (no GitHub calls).
   --dry-run   Compare live rulesets and main's .github/required-checks with the yaml;
               exit 1 on drift or roster drift.
@@ -44,10 +46,10 @@ EOF
 # py <mode> [args...]: helper around the yaml.
 #   repos           -> one managed repo name per line
 #   checks <repo>   -> required_checks of the repo, one per line
-#   payload <repo>  -> ruleset JSON for the repo (API body)
+#   payload <repo> <kind> -> ruleset JSON for the repo (API body)
 #   normalize <json> -> comparable form of a live ruleset JSON (argument, since stdin carries the script)
-#   expected <repo> -> comparable form of the yaml-built ruleset
-#   name            -> ruleset name
+#   expected <repo> <kind> -> comparable form of the yaml-built ruleset
+#   ids <repo> <json> -> managed ruleset kinds and live IDs
 #   roster          -> every repo name mentioned in repos/pending/unsupported
 #   validate        -> structure check, exits non-zero on error
 py() {
@@ -76,46 +78,66 @@ KEYS = {
 }
 
 
-def build(repo):
+def build(repo, kind):
+    template = doc["tag_template"] if kind == "tag" else tpl
+    return {
+        "name": template["name"],
+        "target": template["target"] if kind == "tag" else "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": [template["include_ref"]], "exclude": []}},
+        "bypass_actors": [],
+        "rules": tag_rules(repo, template) if kind == "tag" else branch_rules(repo),
+    }
+
+
+def tag_rules(repo, template):
+    rules = [{"type": name} for name in template["rules"]]
+    for rule in rules:
+        if rule["type"] == "required_status_checks":
+            rule["parameters"] = {
+                "strict_required_status_checks_policy": template["strict_required_status_checks_policy"],
+                "do_not_enforce_on_create": template["do_not_enforce_on_create"],
+                "required_status_checks": [
+                    {"context": c, "integration_id": template["github_actions_integration_id"]}
+                    for c in doc["repos"][repo]["tag_required_checks"]
+                ],
+            }
+    return rules
+
+
+def branch_rules(repo):
     o = doc["repos"][repo]
     q = tpl["merge_queue"]
     iid = tpl["github_actions_integration_id"]
-    return {
-        "name": tpl["name"],
-        "target": "branch",
-        "enforcement": "active",
-        "conditions": {"ref_name": {"include": [tpl["include_ref"]], "exclude": []}},
-        "bypass_actors": [],
-        "rules": [
-            {"type": "deletion"},
-            {"type": "non_fast_forward"},
-            {"type": "merge_queue", "parameters": {
-                "merge_method": o["merge_method"],
-                "max_entries_to_build": q["max_entries_to_build"],
-                "min_entries_to_merge": q["min_entries_to_merge"],
-                "max_entries_to_merge": q["max_entries_to_merge"],
-                "min_entries_to_merge_wait_minutes": q["min_entries_to_merge_wait_minutes"],
-                "grouping_strategy": q["grouping_strategy"],
-                "check_response_timeout_minutes": o.get("check_response_timeout_minutes",
-                                                        q["check_response_timeout_minutes"]),
-            }},
-            {"type": "required_status_checks", "parameters": {
-                "strict_required_status_checks_policy": True,
-                "do_not_enforce_on_create": False,
-                "required_status_checks": [
-                    {"context": c, "integration_id": iid} for c in o["required_checks"]
-                ],
-            }},
-            {"type": "pull_request", "parameters": {
-                "required_approving_review_count": 0,
-                "dismiss_stale_reviews_on_push": False,
-                "require_code_owner_review": False,
-                "require_last_push_approval": False,
-                "required_review_thread_resolution": bool(o["review_thread_resolution"]),
-                "allowed_merge_methods": o["allowed_merge_methods"],
-            }},
-        ],
-    }
+    return [
+        {"type": "deletion"},
+        {"type": "non_fast_forward"},
+        {"type": "merge_queue", "parameters": {
+            "merge_method": o["merge_method"],
+            "max_entries_to_build": q["max_entries_to_build"],
+            "min_entries_to_merge": q["min_entries_to_merge"],
+            "max_entries_to_merge": q["max_entries_to_merge"],
+            "min_entries_to_merge_wait_minutes": q["min_entries_to_merge_wait_minutes"],
+            "grouping_strategy": q["grouping_strategy"],
+            "check_response_timeout_minutes": o.get("check_response_timeout_minutes",
+                                                    q["check_response_timeout_minutes"]),
+        }},
+        {"type": "required_status_checks", "parameters": {
+            "strict_required_status_checks_policy": True,
+            "do_not_enforce_on_create": False,
+            "required_status_checks": [
+                {"context": c, "integration_id": iid} for c in o["required_checks"]
+            ],
+        }},
+        {"type": "pull_request", "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": False,
+            "require_code_owner_review": False,
+            "require_last_push_approval": False,
+            "required_review_thread_resolution": bool(o["review_thread_resolution"]),
+            "allowed_merge_methods": o["allowed_merge_methods"],
+        }},
+    ]
 
 
 def normalize(rs):
@@ -140,14 +162,19 @@ if mode == "repos":
     print("\n".join(doc["repos"]))
 elif mode == "checks":
     print("\n".join(doc["repos"][rest[0]]["required_checks"]))
-elif mode == "name":
-    print(tpl["name"])
+elif mode == "ids":
+    repo, live = rest
+    ids = {(rs["name"], rs.get("target")): rs["id"] for rs in json.loads(live)}
+    print("branch", ids.get((tpl["name"], "branch"), ""))
+    if "tag_required_checks" in doc["repos"][repo]:
+        tag = doc["tag_template"]
+        print("tag", ids.get((tag["name"], tag["target"]), ""))
 elif mode == "payload":
-    print(json.dumps(build(rest[0])))
+    print(json.dumps(build(*rest)))
 elif mode == "normalize":
     print(json.dumps(normalize(json.loads(rest[0])), sort_keys=True))
 elif mode == "expected":
-    print(json.dumps(normalize(build(rest[0])), sort_keys=True))
+    print(json.dumps(normalize(build(*rest)), sort_keys=True))
 elif mode == "roster":
     names = []
     for k in ("repos", "pending", "unsupported"):
@@ -165,6 +192,13 @@ elif mode == "validate":
             errs.append(f"{n}: merge_method must be one of {sorted(MERGE_METHODS)}")
         if not o.get("required_checks"):
             errs.append(f"{n}: required_checks must not be empty (queue needs a check)")
+        if "tag_required_checks" in o:
+            checks = o["tag_required_checks"]
+            if not isinstance(checks, list) or not checks or not all(
+                    isinstance(c, str) and c.strip() for c in checks):
+                errs.append(f"{n}: tag_required_checks must be a non-empty list of non-empty strings")
+            if not doc.get("tag_template"):
+                errs.append(f"{n}: tag_required_checks requires tag_template")
         am = set(o.get("allowed_merge_methods") or [])
         if not am or not am <= ALLOWED:
             errs.append(f"{n}: allowed_merge_methods must be a subset of {sorted(ALLOWED)}")
@@ -184,14 +218,6 @@ elif mode == "validate":
 else:
     sys.exit(f"unknown mode: {mode}")
 PY
-}
-
-# Live ruleset id for <repo> by name; empty when absent.
-live_id() {
-  local repo="$1" name
-  name="$(py name)"
-  gh api "repos/${ORG}/${repo}/rulesets" \
-    --jq ".[] | select(.name == \"${name}\") | .id"
 }
 
 # Roster drift: active org repos that appear nowhere in the yaml, and yaml
@@ -219,23 +245,22 @@ roster_drift() {
   return "${result}"
 }
 
-# Prints "<repo>\tOK|CREATE|UPDATE\t<id>" for each managed repo.
 compute_status() {
-  local filter="${1:-}" repo id live want
+  local filter="${1:-}" repo kind id rulesets ids live want action
   while IFS= read -r repo; do
     if [[ -n "${filter}" && "${repo}" != "${filter}" ]]; then continue; fi
-    id="$(live_id "${repo}")"
-    if [[ -z "${id}" ]]; then
-      printf '%s\tCREATE\t\n' "${repo}"
-      continue
-    fi
-    live="$(py normalize "$(gh api "repos/${ORG}/${repo}/rulesets/${id}")")"
-    want="$(py expected "${repo}")"
-    if [[ "${live}" == "${want}" ]]; then
-      printf '%s\tOK\t%s\n' "${repo}" "${id}"
-    else
-      printf '%s\tUPDATE\t%s\n' "${repo}" "${id}"
-    fi
+    rulesets="$(gh api "repos/${ORG}/${repo}/rulesets")" || return 1
+    ids="$(py ids "${repo}" "${rulesets}")" || return 1
+    while read -r kind id; do
+      action=CREATE
+      if [[ -n "${id}" ]]; then
+        live="$(gh api "repos/${ORG}/${repo}/rulesets/${id}")" || return 1
+        live="$(py normalize "${live}")" || return 1
+        want="$(py expected "${repo}" "${kind}")" || return 1
+        if [[ "${live}" == "${want}" ]]; then action=OK; else action=UPDATE; fi
+      fi
+      printf '%s\t%s\t%s\t%s\n' "${repo}" "${kind}" "${action}" "${id}"
+    done <<<"${ids}"
   done < <(py repos)
 }
 
@@ -263,16 +288,16 @@ required_checks_drift() {
 }
 
 apply_status() {
-  local lines="$1" repo action id
-  while IFS=$'\t' read -r repo action id; do
+  local lines="$1" repo kind action id
+  while IFS=$'\t' read -r repo kind action id; do
     case "${action}" in
       CREATE)
-        echo "  + ${repo}: create"
-        py payload "${repo}" | gh api -X POST "repos/${ORG}/${repo}/rulesets" --input - >/dev/null
+        echo "  + ${repo}: create ${kind} ruleset"
+        py payload "${repo}" "${kind}" | gh api -X POST "repos/${ORG}/${repo}/rulesets" --input - >/dev/null
         ;;
       UPDATE)
-        echo "  ~ ${repo}: update ruleset ${id}"
-        py payload "${repo}" | gh api -X PUT "repos/${ORG}/${repo}/rulesets/${id}" --input - >/dev/null
+        echo "  ~ ${repo}: update ${kind} ruleset ${id}"
+        py payload "${repo}" "${kind}" | gh api -X PUT "repos/${ORG}/${repo}/rulesets/${id}" --input - >/dev/null
         ;;
     esac
   done <<<"${lines}"
@@ -312,7 +337,7 @@ main() {
   drift="$(grep -v $'\tOK\t' <<<"${status}" || true)"
   case "${mode}" in
     dry-run)
-      awk -F'\t' '{ printf "  %-24s %s\n", $1, $2 }' <<<"${status}"
+      awk -F'\t' '{ printf "  %-24s %s\n", $1 ($2 == "tag" ? " tag" : ""), $3 }' <<<"${status}"
       local checks_ok=0
       required_checks_drift "${filter}" || checks_ok=1
       if [[ "${roster_ok}" -ne 0 || "${checks_ok}" -ne 0 || -n "${drift}" ]]; then exit 1; fi

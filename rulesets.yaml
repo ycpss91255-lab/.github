@@ -1,8 +1,8 @@
-# ycpss91255-lab merge queue ruleset (repo-level) 設定。
+# ycpss91255-lab merge queue 與 release tag ruleset (repo-level) 設定。
 #
 # 組織目前是 GitHub Free 方案，組織層級 ruleset（orgs/<org>/rulesets）需要
 # GitHub Team 以上，API 回 403，因此改由本檔 + script/sync-rulesets.sh 對各 repo
-# 建立「repo 層級」的 `main merge queue` ruleset，做法比照 labels.yaml / topics.yaml。
+# 建立「repo 層級」的分支 ruleset，另為有 tag_required_checks 的 repo 管理 v* tag ruleset。
 #
 # 流程：改本檔 -> PR review -> 合併 -> 由有各 repo admin 權限的人執行
 #   script/sync-rulesets.sh --apply
@@ -28,6 +28,15 @@ template:
     grouping_strategy: ALLGREEN
     check_response_timeout_minutes: 60
 
+tag_template:
+  name: Require CI for release tags
+  target: tag
+  include_ref: "refs/tags/v*"
+  github_actions_integration_id: 15368
+  rules: [deletion, non_fast_forward, required_status_checks]
+  strict_required_status_checks_policy: false
+  do_not_enforce_on_create: false
+
 # 已啟用（由 sync-rulesets.sh 管理）。每個 repo 需寫：merge_method、required_checks、
 # allowed_merge_methods、review_thread_resolution。
 # 選填 check_response_timeout_minutes（整數，1 到 360 分鐘），預設使用
@@ -36,11 +45,13 @@ repos:
   base:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [ci-rollup, release-checks]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   isaac:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 240
@@ -58,18 +69,21 @@ repos:
   seggpt:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   seggpt-rs:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   windows_setup:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [ci-rollup]
     allowed_merge_methods: [merge]
     review_thread_resolution: false
   agent_harness:
@@ -85,6 +99,7 @@ repos:
   docker_harness:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [bats + shellcheck + hadolint]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   .github:
@@ -95,67 +110,80 @@ repos:
   realsense_ros2:
     merge_method: MERGE
     required_checks: [ci-passed]
+    tag_required_checks: [ci-passed]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   realsense_ros1:
     merge_method: MERGE
     required_checks: [ci-passed]
+    tag_required_checks: [ci-passed]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   jetson_sdk_manager:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   multi_run:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [test]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   template:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [test]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   ros_distro:
     merge_method: MERGE
     required_checks: [ci-passed]
+    tag_required_checks: [ci-passed]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   ros2_distro:
     merge_method: MERGE
     required_checks: [ci-passed]
+    tag_required_checks: [ci-passed]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   ros1_bridge:
     merge_method: MERGE
     required_checks: [ci-summary]
+    tag_required_checks: [ci-summary]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   sick_noetic:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   urg_node_noetic:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   omniverse_web_viewer:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 240
   gazebo:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   gazebo_web_viewer:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   gazebo_physics_test:
@@ -166,16 +194,19 @@ repos:
   mujoco:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   mujoco_ros_io:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   mujoco_web_viewer:
     merge_method: MERGE
     required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
   mujoco_physics_test:
@@ -187,84 +218,98 @@ repos:
   ros_node-rs:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   vision_interfaces:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   pipeline_scheduler:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   vision_preprocess:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   vision_segmentation:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   vision_depth:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   object_pose:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   pose_compare:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   geometry_compensation:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   geometry_compensation_ros:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   mask_compare:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   seggpt_ros:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   vision_system:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
   visualizer:
     merge_method: MERGE
     required_checks: [gate]
+    tag_required_checks: [gate]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180

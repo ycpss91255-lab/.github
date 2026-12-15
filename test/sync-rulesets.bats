@@ -8,10 +8,11 @@ setup() {
   export GH_PAYLOAD="$BATS_TEST_TMPDIR/payload.json"
   export GH_RULESETS="$BATS_TEST_TMPDIR/live.json"
   export GH_LIVE="$BATS_TEST_TMPDIR/live-ruleset.json"
+  export GH_TAG_LIVE="$BATS_TEST_TMPDIR/live-tag-ruleset.json"
   export GH_REQUIRED_CHECKS="$BATS_TEST_TMPDIR/required-checks"
   export GH_CONTENTS_CALLS="$BATS_TEST_TMPDIR/contents-calls"
   endpoint="repos/ycpss91255-lab/isaac_lab/rulesets"
-  echo '[{"id":42,"name":"release tags"}]' > "$GH_RULESETS"
+  echo '[{"id":42,"name":"release tags","target":"branch"}]' > "$GH_RULESETS"
   mkdir "$BATS_TEST_TMPDIR/bin"
   cat > "$BATS_TEST_TMPDIR/bin/gh" <<'SH'
 #!/usr/bin/env bash
@@ -49,7 +50,7 @@ print(json.dumps({"type": "file", "encoding": "base64", "content": base64.b64enc
   exit 0
 fi
 method=GET
-if [[ "$1" == -X ]]; then
+if [[ "$1" == -X || "$1" == --method ]]; then
   method="$2"
   shift 2
 fi
@@ -59,20 +60,19 @@ echo "$method $path" >> "$GH_CALLS"
 case "$method $path" in
   "GET $endpoint")
     if [[ "${1:-}" == --jq ]]; then
-      python3 -c 'import json, sys
-for r in json.load(open(sys.argv[1])):
-    if r["name"] == "main merge queue":
-        print(r["id"])' "$GH_RULESETS"
+      jq -r "$2" "$GH_RULESETS"
     else
       cat "$GH_RULESETS"
     fi ;;
+  "GET $endpoint/42")
+    cat "$GH_TAG_LIVE" ;;
   "GET $endpoint/28220935")
     if [[ -f "$GH_LIVE" ]]; then
       cat "$GH_LIVE"
     else
       echo '{"id":28220935,"name":"main merge queue","enforcement":"disabled","rules":[]}'
     fi ;;
-  "PUT $endpoint/28220935"|"POST $endpoint")
+  "PUT $endpoint/28220935"|"PUT $endpoint/42"|"POST $endpoint")
     [[ "$*" == "--input -" ]]
     cat > "$GH_PAYLOAD" ;;
   *) echo "Unexpected gh api call: $method $path" >&2; exit 1 ;;
@@ -96,6 +96,14 @@ template:
     min_entries_to_merge_wait_minutes: 5
     grouping_strategy: ALLGREEN
     check_response_timeout_minutes: 60
+tag_template:
+  name: Require CI for release tags
+  target: tag
+  include_ref: "refs/tags/v*"
+  github_actions_integration_id: 15368
+  rules: [deletion, non_fast_forward, required_status_checks]
+  strict_required_status_checks_policy: false
+  do_not_enforce_on_create: false
 repos:
   isaac_lab:
     merge_method: MERGE
@@ -125,7 +133,7 @@ PY
 sync_live_ruleset() {
   bash "$script" --apply --repo isaac_lab >/dev/null
   cp "$GH_PAYLOAD" "$GH_LIVE"
-  echo '[{"id":28220935,"name":"main merge queue"}]' > "$GH_RULESETS"
+  echo '[{"id":28220935,"name":"main merge queue","target":"branch"}]' > "$GH_RULESETS"
   : > "$GH_CALLS"
 }
 
@@ -160,7 +168,7 @@ EOF
 @test "existing same-name ruleset is updated by ID with the repo timeout of 240" {
   write_fixture 240
   cat > "$GH_RULESETS" <<'JSON'
-[{"id":42,"name":"release tags"},{"id":28220935,"name":"main merge queue"}]
+[{"id":42,"name":"release tags","target":"branch"},{"id":28220935,"name":"main merge queue","target":"branch"}]
 JSON
   bash "$script" --apply --repo isaac_lab
   diff -u - "$GH_CALLS" <<EOF
@@ -474,4 +482,162 @@ PY
   run bash "$script" --dry-run
   [ "$status" -eq 1 ]
   [[ "$output" == *"Resource not accessible by integration (HTTP 403)"* ]]
+}
+
+write_tag_fixture() {
+  write_fixture
+  sync_live_ruleset
+  rm -f "$GH_PAYLOAD"
+  if [[ "${1:-}" == missing ]]; then
+    echo '    tag_required_checks: [test, release-checks]' >> "$SYNC_RULESETS_YAML"
+    return
+  elif [[ "${1:-}" != unmanaged ]]; then
+    echo '    tag_required_checks: [test]' >> "$SYNC_RULESETS_YAML"
+  fi
+  cat > "$GH_RULESETS" <<'JSON'
+[{"id":28220935,"name":"main merge queue","target":"branch"},
+ {"id":42,"name":"Require CI for release tags","target":"tag"}]
+JSON
+  jq "${2:-.}" > "$GH_TAG_LIVE" <<'JSON'
+{
+  "id": 42,
+  "name": "Require CI for release tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+  "bypass_actors": [],
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": false,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [{"context": "test", "integration_id": 15368}]
+    }}
+  ]
+}
+JSON
+}
+
+assert_tag_status() {
+  run bash "$script" --dry-run
+  printf 'exit=%s\n%s\n' "$status" "$output"
+  grep -Eq '^ +isaac_lab +OK$' <<< "$output"
+  grep -Eq "isaac_lab.*tag.*[[:space:]]$1$" <<< "$output"
+  [ "$status" -eq "$2" ]
+}
+
+@test "dry-run：tag ruleset 一致時另列 OK" {
+  write_tag_fixture
+  assert_tag_status OK 0
+}
+
+@test "dry-run：缺少 tag ruleset 時另列 CREATE" {
+  write_tag_fixture missing
+  assert_tag_status CREATE 1
+}
+
+@test "dry-run：tag 必要檢查不同時另列 UPDATE" {
+  write_tag_fixture managed '(.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[0].context) = "gate"'
+  assert_tag_status UPDATE 1
+}
+
+@test "dry-run：tag ruleset 多出 update 規則時另列 UPDATE" {
+  write_tag_fixture managed '.rules += [{"type":"update"}]'
+  assert_tag_status UPDATE 1
+}
+
+@test "dry-run：沒有 tag_required_checks 時不比對 tag ruleset" {
+  write_tag_fixture unmanaged
+  run bash "$script" --dry-run
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "$output" =~ ^[[:space:]]*isaac_lab[[:space:]]+OK$ ]]
+  run grep -Fxq "GET $endpoint/42" "$GH_CALLS"
+  [ "$status" -eq 1 ]
+}
+
+@test "validate：拒絕空的 tag_required_checks 清單" {
+  write_fixture
+  echo '    tag_required_checks: []' >> "$SYNC_RULESETS_YAML"
+  run bash "$script" --validate
+  printf 'exit=%s\n%s\n' "$status" "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: isaac_lab: tag_required_checks"* ]]
+}
+
+@test "rulesets.yaml：16 個 vision repo 的 tag_required_checks 符合現況" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    repos = yaml.safe_load(f)["repos"]
+gate = {
+    "seggpt_ros", "geometry_compensation", "geometry_compensation_ros",
+    "vision_interfaces", "pipeline_scheduler", "vision_segmentation", "vision_depth",
+    "mask_compare", "object_pose", "ros_node-rs", "pose_compare", "vision_system",
+    "vision_preprocess", "visualizer",
+}
+expected = {name: ["gate"] for name in gate}
+expected["seggpt-rs"] = ["call-docker-build / docker-build"]
+expected["multi_run"] = ["test"]
+for name, checks in sorted(expected.items()):
+    actual = repos[name].get("tag_required_checks")
+    assert actual == checks, f"{name}: tag_required_checks 預期 {checks}，實際 {actual}"
+PY
+}
+
+assert_apply_writes() {
+  bash "$script" --apply --repo isaac_lab
+  cat "$GH_CALLS"
+  [ "$(awk '$1 != "GET"' "$GH_CALLS")" = "${1:-}" ]
+}
+
+assert_tag_payload() {
+  jq -e --argjson contexts "$1" '
+    .name == "Require CI for release tags" and
+    .target == "tag" and
+    .conditions.ref_name.include == ["refs/tags/v*"] and
+    ([.rules[].type] | sort) == ["deletion", "non_fast_forward", "required_status_checks"] and
+    (.rules[] | select(.type == "required_status_checks") | .parameters |
+      .strict_required_status_checks_policy == false and
+      .do_not_enforce_on_create == false and
+      (.required_status_checks | sort_by(.context)) ==
+        ($contexts | sort | map({context: ., integration_id: 15368})))
+  ' "$GH_PAYLOAD"
+}
+
+@test "apply：缺少 tag ruleset 時以 POST 建立並帶入完整規則與必要檢查" {
+  write_tag_fixture missing
+  assert_apply_writes "POST $endpoint"
+  assert_tag_payload '["test", "release-checks"]'
+}
+
+@test "apply：tag 必要檢查不同時以 PUT 更新該 tag ruleset 的 ID" {
+  write_tag_fixture managed '(.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[0].context) = "gate"'
+  assert_apply_writes "PUT $endpoint/42"
+  assert_tag_payload '["test"]'
+}
+
+@test "apply：tag ruleset 一致時不送任何寫入" {
+  write_tag_fixture
+  assert_apply_writes
+  grep -Fxq "GET $endpoint/42" "$GH_CALLS"
+}
+
+@test "apply：沒有 tag_required_checks 時不對既有 tag ruleset 送出 DELETE" {
+  write_tag_fixture unmanaged
+  assert_apply_writes
+}
+
+@test "apply：同名但 target 不同的 ruleset 不會被當成管理對象" {
+  write_tag_fixture missing
+  cat > "$GH_RULESETS" <<'JSON'
+[{"id":28220935,"name":"main merge queue","target":"branch"},
+ {"id":77,"name":"Require CI for release tags","target":"branch"},
+ {"id":78,"name":"main merge queue","target":"tag"}]
+JSON
+  assert_apply_writes "POST $endpoint"
+  assert_tag_payload '["test", "release-checks"]'
 }
