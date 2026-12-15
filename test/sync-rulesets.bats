@@ -50,7 +50,7 @@ print(json.dumps({"type": "file", "encoding": "base64", "content": base64.b64enc
   exit 0
 fi
 method=GET
-if [[ "$1" == -X ]]; then
+if [[ "$1" == -X || "$1" == --method ]]; then
   method="$2"
   shift 2
 fi
@@ -72,7 +72,7 @@ case "$method $path" in
     else
       echo '{"id":28220935,"name":"main merge queue","enforcement":"disabled","rules":[]}'
     fi ;;
-  "PUT $endpoint/28220935"|"POST $endpoint")
+  "PUT $endpoint/28220935"|"PUT $endpoint/42"|"POST $endpoint")
     [[ "$*" == "--input -" ]]
     cat > "$GH_PAYLOAD" ;;
   *) echo "Unexpected gh api call: $method $path" >&2; exit 1 ;;
@@ -487,11 +487,12 @@ PY
 write_tag_fixture() {
   write_fixture
   sync_live_ruleset
-  if [[ "${1:-}" != unmanaged ]]; then
-    echo '    tag_required_checks: [test]' >> "$SYNC_RULESETS_YAML"
-  fi
+  rm -f "$GH_PAYLOAD"
   if [[ "${1:-}" == missing ]]; then
+    echo '    tag_required_checks: [test, release-checks]' >> "$SYNC_RULESETS_YAML"
     return
+  elif [[ "${1:-}" != unmanaged ]]; then
+    echo '    tag_required_checks: [test]' >> "$SYNC_RULESETS_YAML"
   fi
   cat > "$GH_RULESETS" <<'JSON'
 [{"id":28220935,"name":"main merge queue","target":"branch"},
@@ -585,4 +586,47 @@ for name, checks in sorted(expected.items()):
     actual = repos[name].get("tag_required_checks")
     assert actual == checks, f"{name}: tag_required_checks 預期 {checks}，實際 {actual}"
 PY
+}
+
+assert_apply_writes() {
+  bash "$script" --apply --repo isaac_lab
+  cat "$GH_CALLS"
+  [ "$(awk '$1 != "GET"' "$GH_CALLS")" = "${1:-}" ]
+}
+
+assert_tag_payload() {
+  jq -e --argjson contexts "$1" '
+    .name == "Require CI for release tags" and
+    .target == "tag" and
+    .conditions.ref_name.include == ["refs/tags/v*"] and
+    ([.rules[].type] | sort) == ["deletion", "non_fast_forward", "required_status_checks"] and
+    (.rules[] | select(.type == "required_status_checks") | .parameters |
+      .strict_required_status_checks_policy == false and
+      .do_not_enforce_on_create == false and
+      (.required_status_checks | sort_by(.context)) ==
+        ($contexts | sort | map({context: ., integration_id: 15368})))
+  ' "$GH_PAYLOAD"
+}
+
+@test "apply：缺少 tag ruleset 時以 POST 建立並帶入完整規則與必要檢查" {
+  write_tag_fixture missing
+  assert_apply_writes "POST $endpoint"
+  assert_tag_payload '["test", "release-checks"]'
+}
+
+@test "apply：tag 必要檢查不同時以 PUT 更新該 tag ruleset 的 ID" {
+  write_tag_fixture managed '(.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[0].context) = "gate"'
+  assert_apply_writes "PUT $endpoint/42"
+  assert_tag_payload '["test"]'
+}
+
+@test "apply：tag ruleset 一致時不送任何寫入" {
+  write_tag_fixture
+  assert_apply_writes
+  grep -Fxq "GET $endpoint/42" "$GH_CALLS"
+}
+
+@test "apply：沒有 tag_required_checks 時不對既有 tag ruleset 送出 DELETE" {
+  write_tag_fixture unmanaged
+  assert_apply_writes
 }
