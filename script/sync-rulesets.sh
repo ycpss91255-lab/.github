@@ -164,10 +164,11 @@ elif mode == "checks":
     print("\n".join(doc["repos"][rest[0]]["required_checks"]))
 elif mode == "ids":
     repo, live = rest
-    ids = {rs["name"]: rs["id"] for rs in json.loads(live)}
-    print("branch", ids.get(tpl["name"], ""))
+    ids = {(rs["name"], rs.get("target")): rs["id"] for rs in json.loads(live)}
+    print("branch", ids.get((tpl["name"], "branch"), ""))
     if "tag_required_checks" in doc["repos"][repo]:
-        print("tag", ids.get(doc["tag_template"]["name"], ""))
+        tag = doc["tag_template"]
+        print("tag", ids.get((tag["name"], tag["target"]), ""))
 elif mode == "payload":
     print(json.dumps(build(*rest)))
 elif mode == "normalize":

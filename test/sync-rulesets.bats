@@ -12,7 +12,7 @@ setup() {
   export GH_REQUIRED_CHECKS="$BATS_TEST_TMPDIR/required-checks"
   export GH_CONTENTS_CALLS="$BATS_TEST_TMPDIR/contents-calls"
   endpoint="repos/ycpss91255-lab/isaac_lab/rulesets"
-  echo '[{"id":42,"name":"release tags"}]' > "$GH_RULESETS"
+  echo '[{"id":42,"name":"release tags","target":"branch"}]' > "$GH_RULESETS"
   mkdir "$BATS_TEST_TMPDIR/bin"
   cat > "$BATS_TEST_TMPDIR/bin/gh" <<'SH'
 #!/usr/bin/env bash
@@ -133,7 +133,7 @@ PY
 sync_live_ruleset() {
   bash "$script" --apply --repo isaac_lab >/dev/null
   cp "$GH_PAYLOAD" "$GH_LIVE"
-  echo '[{"id":28220935,"name":"main merge queue"}]' > "$GH_RULESETS"
+  echo '[{"id":28220935,"name":"main merge queue","target":"branch"}]' > "$GH_RULESETS"
   : > "$GH_CALLS"
 }
 
@@ -168,7 +168,7 @@ EOF
 @test "existing same-name ruleset is updated by ID with the repo timeout of 240" {
   write_fixture 240
   cat > "$GH_RULESETS" <<'JSON'
-[{"id":42,"name":"release tags"},{"id":28220935,"name":"main merge queue"}]
+[{"id":42,"name":"release tags","target":"branch"},{"id":28220935,"name":"main merge queue","target":"branch"}]
 JSON
   bash "$script" --apply --repo isaac_lab
   diff -u - "$GH_CALLS" <<EOF
@@ -629,4 +629,15 @@ assert_tag_payload() {
 @test "apply：沒有 tag_required_checks 時不對既有 tag ruleset 送出 DELETE" {
   write_tag_fixture unmanaged
   assert_apply_writes
+}
+
+@test "apply：同名但 target 不同的 ruleset 不會被當成管理對象" {
+  write_tag_fixture missing
+  cat > "$GH_RULESETS" <<'JSON'
+[{"id":28220935,"name":"main merge queue","target":"branch"},
+ {"id":77,"name":"Require CI for release tags","target":"branch"},
+ {"id":78,"name":"main merge queue","target":"tag"}]
+JSON
+  assert_apply_writes "POST $endpoint"
+  assert_tag_payload '["test", "release-checks"]'
 }
