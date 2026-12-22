@@ -180,6 +180,12 @@ repos:
     tag_required_checks: [call-docker-build / docker-build]
     allowed_merge_methods: [merge]
     review_thread_resolution: true
+  gazebo_ros_io:
+    merge_method: MERGE
+    required_checks: [ci-rollup]
+    tag_required_checks: [call-docker-build / docker-build]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
   gazebo_web_viewer:
     merge_method: MERGE
     required_checks: [ci-rollup]
