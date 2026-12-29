@@ -263,7 +263,7 @@ import yaml
 with open(sys.argv[1], encoding="utf-8") as f:
     config = yaml.safe_load(f)
 pending = {
-    "Solidworks-MCP", "isaac-sim-webrtc-mediamtx", "nas_setup",
+    "Solidworks-MCP", "isaac-sim-webrtc-mediamtx",
     "solidworks_urdf_exporter", "config_manager", "github_runner", "vendor_kit",
 }
 unsupported = {"arch_drawio", "ci_cluster", "test_level_demo"}
@@ -350,6 +350,24 @@ with open(sys.argv[1], encoding="utf-8") as f:
 repos = config["repos"]
 assert "gazebo_ros_io" in repos, "repos 缺少：gazebo_ros_io"
 assert repos["gazebo_ros_io"] == repos["gazebo"]
+PYTEST
+}
+
+@test "nas_setup 由 merge queue 管理，必要 check 為 ci-rollup" {
+  python3 - "$root/rulesets.yaml" <<'PYTEST'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert "nas_setup" in repos, "repos 缺少：nas_setup"
+assert "nas_setup" not in config["pending"]
+o = repos["nas_setup"]
+assert o["required_checks"] == ["ci-rollup"], o
+assert o["merge_method"] == "MERGE", o
+assert o["allowed_merge_methods"] == ["merge"], o
+assert o["review_thread_resolution"] is True, o
 PYTEST
 }
 

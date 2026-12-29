@@ -319,6 +319,11 @@ repos:
     allowed_merge_methods: [merge]
     review_thread_resolution: true
     check_response_timeout_minutes: 180
+  nas_setup:
+    merge_method: MERGE
+    required_checks: [ci-rollup]
+    allowed_merge_methods: [merge]
+    review_thread_resolution: true
 
 # 尚未具備前置條件，待各 repo 的 issue 完成後再移到 repos。
 pending:
@@ -330,7 +335,6 @@ pending:
   urg_node_humble: "main.yaml 無 merge_group"
   Solidworks-MCP: "沒有 workflow"
   isaac-sim-webrtc-mediamtx: "沒有 workflow"
-  nas_setup: "沒有 workflow"
   solidworks_urdf_exporter: "沒有 workflow；預設分支是 master"
   config_manager: "ci.yaml 已有 merge_group；required check 名稱待確認後移到 repos（repo 只開 merge commit）"
   github_runner: "ci.yaml / selfhosted-smoke.yaml 無 merge_group"
