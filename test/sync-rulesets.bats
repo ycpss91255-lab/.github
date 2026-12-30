@@ -353,6 +353,19 @@ assert repos["gazebo_ros_io"] == repos["gazebo"]
 PYTEST
 }
 
+@test "ai_agent 沿用 sick_noetic 的 merge queue 設定" {
+  python3 - "$root/rulesets.yaml" <<'PYTEST'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert "ai_agent" in repos, "repos 缺少：ai_agent"
+assert repos["ai_agent"] == repos["sick_noetic"]
+PYTEST
+}
+
 @test "nas_setup 由 merge queue 管理，必要 check 為 ci-rollup" {
   python3 - "$root/rulesets.yaml" <<'PYTEST'
 import sys
