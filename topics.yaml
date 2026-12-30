@@ -115,6 +115,8 @@ repos:
     [application, docker, ros1, noetic, camera, realsense, intel]
   realsense_ros2:
     [application, docker, ros2, humble, camera, realsense, intel]
+  nru160-realsense-gmsl:
+    [application, docker, ros2, humble, camera, realsense, intel, nvidia, arm64, jetson]
   object_pose:
     [application, pose]
   pose_compare:

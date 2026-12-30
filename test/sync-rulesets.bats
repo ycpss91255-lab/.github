@@ -685,3 +685,16 @@ JSON
   assert_apply_writes "POST $endpoint"
   assert_tag_payload '["test", "release-checks"]'
 }
+
+@test "nru160-realsense-gmsl 列在 unsupported，原因與 sim_asset 相同" {
+  python3 - "$root/rulesets.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+unsupported = config["unsupported"]
+assert "nru160-realsense-gmsl" in unsupported, "unsupported 缺少：nru160-realsense-gmsl"
+assert unsupported["nru160-realsense-gmsl"] == unsupported["sim_asset"], unsupported["nru160-realsense-gmsl"]
+PY
+}
