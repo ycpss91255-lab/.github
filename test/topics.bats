@@ -186,3 +186,17 @@ for repo, topics in expected.items():
     assert repos.get(repo) == topics, (repo, repos.get(repo))
 PY
 }
+
+@test "nru160-realsense-gmsl 是 ROS 2 Humble 的 Jetson 相機 application repo" {
+  python3 - "$root/topics.yaml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    repos = yaml.safe_load(f)["repos"]
+assert "nru160-realsense-gmsl" in repos, "repos 缺少：nru160-realsense-gmsl"
+assert repos["nru160-realsense-gmsl"] == [
+    "application", "docker", "ros2", "humble", "camera", "realsense", "intel", "nvidia", "arm64", "jetson",
+], repos["nru160-realsense-gmsl"]
+PY
+}
