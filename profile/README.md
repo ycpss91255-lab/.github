@@ -99,4 +99,13 @@ Each repo is a single Dockerfile that switches distro and base image flavour via
 
 </details>
 
-> Archived AI agent repos (`ai_agent`, `claude_code`, `gemini_cli`, `codex_cli`) are no longer listed; see the [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic.
+<details>
+<summary><strong>AI Agent</strong></summary>
+
+| Repository | Description |
+|------------|-------------|
+| [ai_agent](https://github.com/ycpss91255-lab/ai_agent) | Claude Code, Codex and Antigravity CLI (agy) in one container, sharing the host's settings and memory |
+
+</details>
+
+> Archived AI agent repos (`claude_code`, `gemini_cli`, `codex_cli`) are no longer listed; see the [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic.

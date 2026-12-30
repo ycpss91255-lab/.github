@@ -99,4 +99,13 @@ ROS 机器人开发、AI Agent 工具与应用部署的 Docker 容器化环境�
 
 </details>
 
-> 已归档的 AI Agent repo（`ai_agent`、`claude_code`、`gemini_cli`、`codex_cli`）不再列出，可通过 [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic 浏览。
+<details>
+<summary><strong>AI Agent</strong></summary>
+
+| 仓库 | 说明 |
+|------|------|
+| [ai_agent](https://github.com/ycpss91255-lab/ai_agent) | 单一容器提供 Claude Code、Codex 与 Antigravity CLI（agy），共用主机的设置与记忆 |
+
+</details>
+
+> 已归档的 AI Agent repo（`claude_code`、`gemini_cli`、`codex_cli`）不再列出，可通过 [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic 浏览。
