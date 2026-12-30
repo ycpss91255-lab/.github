@@ -99,4 +99,13 @@ base のルールはサブツリーのプレフィックスに応じていずれ
 
 </details>
 
-> アーカイブ済みの AI Agent リポジトリ（`ai_agent`、`claude_code`、`gemini_cli`、`codex_cli`）は一覧から除外しています。[`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) トピックで確認できます。
+<details>
+<summary><strong>AI Agent</strong></summary>
+
+| リポジトリ | 説明 |
+|-----------|------|
+| [ai_agent](https://github.com/ycpss91255-lab/ai_agent) | Claude Code、Codex、Antigravity CLI（agy）を 1 つのコンテナで提供し、ホストの設定とメモリを共有 |
+
+</details>
+
+> アーカイブ済みの AI Agent リポジトリ（`claude_code`、`gemini_cli`、`codex_cli`）は一覧から除外しています。[`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) トピックで確認できます。

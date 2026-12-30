@@ -99,4 +99,13 @@ Repo 自己的規則放在 `# managed by template: line endings end (do not remo
 
 </details>
 
-> 已封存的 AI Agent repo（`ai_agent`、`claude_code`、`gemini_cli`、`codex_cli`）不再列出，可透過 [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic 瀏覽。
+<details>
+<summary><strong>AI Agent</strong></summary>
+
+| 倉庫 | 說明 |
+|------|------|
+| [ai_agent](https://github.com/ycpss91255-lab/ai_agent) | 單一容器提供 Claude Code、Codex 與 Antigravity CLI（agy），共用主機的設定與記憶 |
+
+</details>
+
+> 已封存的 AI Agent repo（`claude_code`、`gemini_cli`、`codex_cli`）不再列出，可透過 [`archived`](https://github.com/orgs/ycpss91255-lab/repositories?q=topic:archived) topic 瀏覽。

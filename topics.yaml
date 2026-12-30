@@ -180,6 +180,10 @@ repos:
   github_runner:
     [tool, bash]
 
+  # --- agent ---
+  ai_agent:
+    [agent, docker, claude, codex]
+
   # --- meta ---
   docker_harness:
     [meta, docker, monorepo]
@@ -188,7 +192,6 @@ repos:
 
   # --- archived (no category, status only) ---
   github_runner_archived: [bash, archived]
-  ai_agent:         [docker, claude, gemini, codex, archived]
   claude_code:      [docker, claude, archived]
   gemini_cli:       [docker, gemini, archived]
   codex_cli:        [docker, codex, archived]
