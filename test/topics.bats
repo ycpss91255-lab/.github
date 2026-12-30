@@ -126,6 +126,24 @@ for old in ["ros_node_rs", "realsense_noetic", "realsense_humble"]:
 PY
 }
 
+@test "ai_agent 是使用中的 agent repo" {
+  python3 - "$root" <<'PY'
+import pathlib
+import sys
+import yaml
+
+root = pathlib.Path(sys.argv[1])
+topics = yaml.safe_load((root / "topics.yaml").read_text(encoding="utf-8"))["repos"]["ai_agent"]
+assert sorted(topics) == ["agent", "claude", "codex", "docker"], topics
+readmes = sorted((root / "profile").glob("README*.md"))
+assert len(readmes) == 4, readmes
+for readme in readmes:
+    text = readme.read_text(encoding="utf-8")
+    assert "| [ai_agent](https://github.com/ycpss91255-lab/ai_agent) |" in text, readme.name
+    assert "`ai_agent`" not in text, f"{readme.name}: 仍列為已封存"
+PY
+}
+
 @test "已刪除的 repo 不在名單" {
   python3 - "$root/topics.yaml" <<'PY'
 import sys
