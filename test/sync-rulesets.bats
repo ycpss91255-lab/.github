@@ -267,7 +267,7 @@ pending = {
     "solidworks_urdf_exporter", "config_manager", "github_runner", "vendor_kit",
 }
 unsupported = {"arch_drawio", "ci_cluster", "test_level_demo"}
-archived = {"ai_agent", "claude_code", "codex_cli", "gemini_cli"}
+archived = {"claude_code", "codex_cli", "gemini_cli"}
 roster = set(config["repos"]) | set(config["pending"]) | set(config["unsupported"])
 assert pending <= config["pending"].keys(), pending - config["pending"].keys()
 assert unsupported <= config["unsupported"].keys(), unsupported - config["unsupported"].keys()
@@ -350,6 +350,19 @@ with open(sys.argv[1], encoding="utf-8") as f:
 repos = config["repos"]
 assert "gazebo_ros_io" in repos, "repos 缺少：gazebo_ros_io"
 assert repos["gazebo_ros_io"] == repos["gazebo"]
+PYTEST
+}
+
+@test "ai_agent 沿用 sick_noetic 的 merge queue 設定" {
+  python3 - "$root/rulesets.yaml" <<'PYTEST'
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+repos = config["repos"]
+assert "ai_agent" in repos, "repos 缺少：ai_agent"
+assert repos["ai_agent"] == repos["sick_noetic"]
 PYTEST
 }
 
