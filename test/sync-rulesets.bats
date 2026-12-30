@@ -267,7 +267,7 @@ pending = {
     "solidworks_urdf_exporter", "config_manager", "github_runner", "vendor_kit",
 }
 unsupported = {"arch_drawio", "ci_cluster", "test_level_demo"}
-archived = {"ai_agent", "claude_code", "codex_cli", "gemini_cli"}
+archived = {"claude_code", "codex_cli", "gemini_cli"}
 roster = set(config["repos"]) | set(config["pending"]) | set(config["unsupported"])
 assert pending <= config["pending"].keys(), pending - config["pending"].keys()
 assert unsupported <= config["unsupported"].keys(), unsupported - config["unsupported"].keys()
