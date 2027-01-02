@@ -19,6 +19,9 @@ jobs:
   ci-rollup:
     runs-on: ubuntu-latest
     steps:
+      - name: Probe block merge_group
+        if: github.event_name == 'merge_group'
+        run: exit 1
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
@@ -41,3 +44,19 @@ jobs:
         run: bats test/audit-languages.bats test/linguist-policy.bats
       - name: Check CI dependencies
         run: bats test/ci-dependencies.bats
+  probe-enqueue:
+    needs: ci-rollup
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'test/48-queue-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enqueue with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "${PR}" --repo "${REPO}" --merge --match-head-commit "${HEAD_SHA}"
