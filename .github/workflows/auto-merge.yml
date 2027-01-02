@@ -1,0 +1,210 @@
+name: Auto-merge
+
+on:
+  workflow_call:
+    inputs:
+      merge-method:
+        type: string
+        default: merge
+      base-branch:
+        type: string
+        default: main
+      close-issues:
+        type: boolean
+        default: true
+      close-comment:
+        type: string
+        default: '由 PR #<number> 合併完成。'
+      post-merge-workflow:
+        type: string
+        default: ''
+      runs-on:
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        type: number
+        default: 30
+    secrets:
+      merge-token:
+        required: false
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == inputs.base-branch &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - name: Merge and confirm
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ secrets.merge-token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ inputs.base-branch }}
+          MERGE_METHOD: ${{ inputs.merge-method }}
+          CLOSE_ISSUES: ${{ inputs.close-issues }}
+          CLOSE_COMMENT: ${{ inputs.close-comment }}
+          POST_MERGE_WORKFLOW: ${{ inputs.post-merge-workflow }}
+          TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        run: |
+          set -euo pipefail
+          export -n MERGE_TOKEN
+          fail() {
+            echo "::error::$1" >&2
+            exit 1
+          }
+
+          [[ $MERGE_METHOD == merge ]] || fail 'Only merge-method=merge is supported.'
+          [[ $TIMEOUT_MINUTES =~ ^[1-9][0-9]*$ ]] || fail 'Use whole positive timeout-minutes.'
+          deadline=$((TIMEOUT_MINUTES * 60 - 30))
+          timed_out() {
+            fail 'Merge job timed out. Check PR checks and queue status, then rerun with a longer timeout-minutes.'
+          }
+
+          call() {
+            local remaining=$((deadline - SECONDS)) rc
+            (( remaining > 0 )) || timed_out
+            timeout -k 5 "$remaining" gh "$@" || {
+              rc=$?
+              if (( rc == 124 || rc == 137 )); then timed_out; fi
+              fail "gh $1 failed. Check repository permissions and PR status before retrying."
+            }
+          }
+
+          query() {
+            call api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number="$PR" "$@"
+          }
+
+          armed=false
+          check_queue=false
+          merge_token=${MERGE_TOKEN:-$GH_TOKEN}
+
+          cleanup() {
+            local rc=$? in_queue graphql
+            trap '' INT TERM
+            if [[ $armed == true && $state != MERGED ]]; then
+              GH_TOKEN=$merge_token timeout -k 1 7 gh pr merge "$PR" --repo "$REPO" --disable-auto ||
+                echo '::error::Failed to --disable-auto. Check the PR and disable auto-merge manually now.' >&2
+              if [[ $check_queue == true ]]; then
+                graphql="query(\$id:ID!) { node(id:\$id) { ... on PullRequest { isInMergeQueue } } }"
+                if ! in_queue=$(timeout -k 1 5 gh api graphql -f id="$node_id" -f query="$graphql" |
+                  jq -er '.data.node.isInMergeQueue | select(type == "boolean") | tostring'); then
+                  echo '::error::Cannot verify queue status. Check and dequeue manually now.' >&2
+                elif [[ $in_queue == true ]]; then
+                  graphql="mutation(\$id:ID!) { dequeuePullRequest(input:{id:\$id}) { clientMutationId } }"
+                  GH_TOKEN=$merge_token timeout -k 1 7 gh api graphql -f id="$node_id" -f query="$graphql" ||
+                    echo '::error::Failed to dequeue PR. Remove it from the queue manually now.' >&2
+                fi
+              fi
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          refresh() {
+            local snapshot graphql
+            graphql=$(cat <<'GRAPHQL'
+              query($owner:String!, $name:String!, $number:Int!) {
+                repository(owner:$owner, name:$name) {
+                  autoMergeAllowed
+                  pullRequest(number:$number) {
+                    id state headRefOid baseRefName isDraft isCrossRepository
+                    isMergeQueueEnabled isInMergeQueue autoMergeRequest { mergeMethod }
+                  }
+                }
+              }
+          GRAPHQL
+            )
+            snapshot=$(query -f query="$graphql" | jq -er --arg head "$HEAD_SHA" --arg base "$BASE_BRANCH" '
+              select(.errors == null) | .data.repository as $repo | $repo.pullRequest |
+              select(([$repo.autoMergeAllowed, .isMergeQueueEnabled, .isInMergeQueue]
+                      | all(type == "boolean")) and has("autoMergeRequest") and (.id | type == "string")) |
+              [ .state, (.headRefOid == $head), (.baseRefName == $base and
+                .isDraft == false and .isCrossRepository == false), $repo.autoMergeAllowed,
+                .isMergeQueueEnabled, .isInMergeQueue, (.autoMergeRequest != null),
+                .id, (.autoMergeRequest.mergeMethod // "UNKNOWN") ] | @tsv
+            ') || fail 'Cannot determine PR or merge settings. Check API access and retry.'
+            read -r state same_head eligible auto queue queued pending node_id method <<< "$snapshot"
+            if [[ $queue == true && $state == OPEN && ( -z $MERGE_TOKEN || $MERGE_TOKEN == "$GH_TOKEN" ) ]]; then
+              fail 'Merge queue requires merge-token. Supply a GitHub App installation token or PAT to trigger merge_group CI.'
+            fi
+            if [[ $queue == true || $queued == true ]]; then check_queue=true; fi
+            if [[ $queued == true || $pending == true ]]; then armed=true; fi
+            [[ $same_head == true ]] || fail 'PR head changed. Run CI on the new commit.'
+            [[ $eligible == true ]] || fail 'PR eligibility changed. Check draft, repository and base branch.'
+            case "$state" in
+              MERGED|OPEN) ;;
+              CLOSED) fail 'PR closed without merging. Reopen it to run CI again.' ;;
+              *) fail 'Unknown PR state. Check API response.' ;;
+            esac
+            if [[ $queue == false && $pending == true && $method != MERGE ]]; then
+              fail 'Pending auto-merge must use MERGE. Verify auto-merge is disabled, then rerun to request a merge commit.'
+            fi
+          }
+
+          refresh
+          if [[ $state == OPEN ]]; then
+            if [[ $queued == false && $pending == false ]]; then
+              args=(pr merge "$PR" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA")
+              if [[ $queue == true || $auto == true ]]; then
+                args+=(--auto)
+                armed=true
+              else
+                branch=$(jq -rn --arg branch "$BASE_BRANCH" '$branch | @uri')
+                call api "repos/$REPO/branches/$branch" | jq -e '.protected == false' >/dev/null ||
+                  fail 'Branch protected or protection unknown. Check branch rules and enable auto-merge.'
+              fi
+              GH_TOKEN=$merge_token call "${args[@]}"
+            fi
+            while true; do
+              refresh
+              [[ $state == MERGED ]] && break
+              [[ $queued == true || $pending == true ]] ||
+                fail 'PR dequeued or auto-merge disabled. Check required checks and rerun.'
+              (( SECONDS + 10 < deadline )) || timed_out
+              sleep 10 &
+              wait "$!"
+            done
+          fi
+
+          if [[ $CLOSE_ISSUES == true ]]; then
+            graphql=$(cat <<'GRAPHQL'
+              query($owner:String!, $name:String!, $number:Int!, $endCursor:String) {
+                repository(owner:$owner, name:$name) {
+                  pullRequest(number:$number) {
+                    closingIssuesReferences(first:100, after:$endCursor) {
+                      nodes { repository { nameWithOwner } number state }
+                      pageInfo { hasNextPage endCursor }
+                    }
+                  }
+                }
+              }
+          GRAPHQL
+            )
+            issues=$(query --paginate -f query="$graphql" | jq -r --arg repo "$REPO" '
+                .data.repository.pullRequest.closingIssuesReferences.nodes[] |
+                select(.repository.nameWithOwner == $repo and .state == "OPEN") | .number
+              ')
+            while read -r issue; do
+              [[ -n $issue ]] || continue
+              call issue close "$issue" --repo "$REPO" --reason completed --comment "${CLOSE_COMMENT//<number>/$PR}"
+            done <<< "$issues"
+          fi
+          if [[ -n $POST_MERGE_WORKFLOW ]]; then
+            call workflow run "$POST_MERGE_WORKFLOW" --repo "$REPO" --ref "$BASE_BRANCH"
+          fi

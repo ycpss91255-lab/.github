@@ -26,7 +26,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bats jq
       - name: ShellCheck
-        run: shellcheck script/sync-labels.sh script/sync-topics.sh script/sync-rulesets.sh script/audit-languages.sh
+        run: |
+          shellcheck script/sync-labels.sh script/sync-topics.sh script/sync-rulesets.sh script/audit-languages.sh
+          python3 test/extract-auto-merge.py > "$RUNNER_TEMP/auto-merge.sh"
+          shellcheck -s bash "$RUNNER_TEMP/auto-merge.sh"
+      - name: Offline auto-merge tests
+        run: bats test/auto-merge.bats
       - name: Validate labels.yaml
         run: script/sync-labels.sh --validate
       - name: Validate topics.yaml
